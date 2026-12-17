@@ -245,3 +245,18 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Opening screen logo: gentle pop-in */
+@keyframes mn-intro-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.mn-intro-logo {
+  animation: mn-intro-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}

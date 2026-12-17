@@ -72,6 +72,9 @@ import {
 import { App as CapacitorApp } from '@capacitor/app';
 import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { isNativeAndroid } from './native/platform';
+import { LaunchIntro } from './components/LaunchIntro';
+import { ProfileSetup } from './components/ProfileSetup';
+import { firstName, greetingFor, isBirthday } from './utils/profile';
 import {
   SmsAccessState,
   configureNativeSms,
@@ -1473,6 +1476,19 @@ export default function App() {
     commitHash(nextHash, updated, false);
   };
 
+  const [showIntro, setShowIntro] = useState(true);
+  const handleSaveProfile = (name: string, dob: string, firstTime = false) => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        profile: { name, dob, createdAt: prev.settings.profile?.createdAt ?? new Date().toISOString() },
+      },
+    }));
+    const first = firstName({ name, dob, createdAt: '' });
+    showToast(firstTime ? `Welcome to MoneyNest, ${first}! 🎉` : 'Profile updated.');
+  };
+
   const selfInitiatedBackRef = useRef(false);
   const closeOverlay = () => {
     const currentStack = navStackRef.current;
@@ -1650,18 +1666,24 @@ export default function App() {
         : activeTab === 'savings'
           ? 'Savings'
           : 'Settings';
-  const greeting = (() => {
-    const h = new Date().getHours();
-    if (h < 12) return 'Good morning';
-    if (h < 17) return 'Good afternoon';
-    return 'Good evening';
-  })();
+  const userFirstName = firstName(state.settings.profile);
+  const birthdayToday = isBirthday(state.settings.profile?.dob);
+  const greeting = birthdayToday ? 'Happy birthday 🎂' : `${greetingFor()} 👋`;
 
   return (
     <div className="min-h-screen bg-canvas dark:bg-canvas-dark text-slate-900 dark:text-slate-100 transition-colors">
       {/* PIN Lock Overlay */}
+      {showIntro && (
+        <LaunchIntro isDark={state.settings.theme === 'dark'} onDone={() => setShowIntro(false)} />
+      )}
+
+      {!showIntro && !isLocked && !state.settings.profile?.name && (
+        <ProfileSetup onSave={(name, dob) => handleSaveProfile(name, dob, true)} />
+      )}
+
       {isLocked && state.settings.pinHash && (
         <PinLockScreen
+          userName={userFirstName}
           expectedPinHash={state.settings.pinHash}
           biometricHintEnabled={state.settings.biometricHintEnabled}
           onUnlock={() => setIsLocked(false)}
@@ -1764,9 +1786,13 @@ export default function App() {
                   )}
                   <h1 className="font-display text-[22px] lg:text-2xl font-bold text-slate-900 dark:text-white truncate leading-tight">
                     {activeTab === 'home' ? (
-                      <>
-                        Money<span className="text-amber-500 dark:text-amber-400">Nest</span>
-                      </>
+                      userFirstName ? (
+                        <span data-testid="welcome-title">Welcome, {userFirstName}</span>
+                      ) : (
+                        <>
+                          Money<span className="text-amber-500 dark:text-amber-400">Nest</span>
+                        </>
+                      )
                     ) : (
                       pageTitle
                     )}
@@ -1923,6 +1949,7 @@ export default function App() {
                         showToast('All local data cleared.');
                       }}
                       onNotify={showToast}
+                      onUpdateProfile={(name, dob) => handleSaveProfile(name, dob)}
                     />
                   )}
                 </motion.div>

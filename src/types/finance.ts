@@ -181,7 +181,16 @@ export interface NotificationRecord {
   actionSubTab?: TransactionsSubTab;
 }
 
+export interface UserProfile {
+  name: string;
+  /** Date of birth, YYYY-MM-DD */
+  dob: string;
+  createdAt: string;
+}
+
 export interface AppSettings {
+  /** Asked once after install; used for the welcome greeting */
+  profile?: UserProfile;
   theme: 'light' | 'dark';
   currencySymbol: string;
   monthlySalary: number;

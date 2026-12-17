@@ -3,12 +3,14 @@ import { Delete, Fingerprint, Lock, ShieldCheck } from 'lucide-react';
 import { hashPin } from '../utils/storage';
 
 interface PinLockScreenProps {
+  userName?: string;
   expectedPinHash: string;
   biometricHintEnabled: boolean;
   onUnlock: () => void;
 }
 
 export const PinLockScreen: React.FC<PinLockScreenProps> = ({
+  userName,
   expectedPinHash,
   biometricHintEnabled,
   onUnlock,
@@ -80,6 +82,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
           Money<span className="text-amber-400">Nest</span>
         </p>
         <p className="text-[11px] font-medium tracking-wide text-white/60 mb-5">Plan · Save · Grow</p>
+        {userName && <p className="-mt-2 mb-4 text-sm text-white/85">Welcome back, {userName}</p>}
         <h1 id="pin-lock-title" className="text-base font-semibold tracking-tight text-white inline-flex items-center gap-1.5">
           <Lock className="w-4 h-4" /> Enter PIN
         </h1>

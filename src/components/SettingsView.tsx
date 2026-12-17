@@ -11,7 +11,9 @@ import {
   SlidersHorizontal,
   Sun,
   Upload,
+  UserRound,
 } from 'lucide-react';
+import { ageOn, cleanName, NAME_MAX, validateProfile } from '../utils/profile';
 import { AppState, NotificationSettings } from '../types/finance';
 import { formatINR, formatMonthLabel } from '../utils/finance';
 import {
@@ -33,6 +35,7 @@ interface SettingsViewProps {
   onRestoreState: (nextState: AppState) => void;
   onResetDemoData: () => void;
   onNotify: (message: string) => void;
+  onUpdateProfile: (name: string, dob: string) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -46,7 +49,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onRestoreState,
   onResetDemoData,
   onNotify,
+  onUpdateProfile,
 }) => {
+  const profile = state.settings.profile;
+  const [profileName, setProfileName] = useState(profile?.name ?? '');
+  const [profileDob, setProfileDob] = useState(profile?.dob ?? '');
+  const [profileErrors, setProfileErrors] = useState<{ nameError?: string; dobError?: string }>({});
+  const profileDirty = cleanName(profileName) !== (profile?.name ?? '') || profileDob !== (profile?.dob ?? '');
+  const saveProfile = () => {
+    const check = validateProfile(profileName, profileDob);
+    setProfileErrors(check);
+    if (!check.ok) return;
+    onUpdateProfile(cleanName(profileName), profileDob);
+  };
   const [pinInput, setPinInput] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
@@ -109,6 +124,59 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Profile */}
+      <section className="sp-card p-5" aria-label="Your profile">
+        <div className="flex items-center gap-3">
+          <span className="w-12 h-12 rounded-full bg-emerald-600 text-white text-lg font-bold flex items-center justify-center shrink-0">
+            {(profile?.name ?? '?').charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">{profile?.name ?? 'Your profile'}</h2>
+            <p className="text-xs text-slate-500 dark:text-teal-400">
+              {profile?.dob ? `${ageOn(profile.dob)} years · stored only on this phone` : 'Stored only on this phone'}
+            </p>
+          </div>
+          <UserRound className="w-5 h-5 text-slate-300 dark:text-teal-700 ml-auto shrink-0" />
+        </div>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="settings-profile-name" className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
+              Name
+            </label>
+            <input
+              id="settings-profile-name"
+              value={profileName}
+              maxLength={NAME_MAX}
+              onChange={(e) => setProfileName(e.target.value)}
+              className="w-full h-11 rounded-xl sp-field px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
+            />
+            {profileErrors.nameError && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{profileErrors.nameError}</p>}
+          </div>
+          <div>
+            <label htmlFor="settings-profile-dob" className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
+              Date of birth
+            </label>
+            <input
+              id="settings-profile-dob"
+              type="date"
+              value={profileDob}
+              onChange={(e) => setProfileDob(e.target.value)}
+              className="w-full h-11 rounded-xl sp-field px-3 text-sm font-mono-num text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
+            />
+            {profileErrors.dobError && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{profileErrors.dobError}</p>}
+          </div>
+        </div>
+        {profileDirty && (
+          <button
+            type="button"
+            onClick={saveProfile}
+            className="sp-pressable mt-3 min-h-[42px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+          >
+            Save profile
+          </button>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Salary & Appearance */}
         <section className="lg:col-span-6 sp-card p-5 space-y-5">
