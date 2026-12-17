@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SalaryPulse</string>
+    <string name="title_activity_main">SalaryPulse</string>
+    <string name="package_name">com.salarypulse.app</string>
+    <string name="custom_url_scheme">com.salarypulse.app</string>
+</resources>

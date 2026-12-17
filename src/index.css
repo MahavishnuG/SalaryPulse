@@ -1,0 +1,247 @@
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* -------------------------------------------------------------------------- */
+/* SalaryPulse design system — ColorOS-inspired                               */
+/* Light-first, borderless white cards on a soft grey canvas, one fresh green */
+/* accent, large rounded corners, neutral true-dark mode.                     */
+/* -------------------------------------------------------------------------- */
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Inter Variable', system-ui, sans-serif;
+
+  /* Accent — "emerald" is the brand green across the whole app */
+  --color-emerald-50: #e9faf2;
+  --color-emerald-100: #d0f4e3;
+  --color-emerald-200: #a3e9c9;
+  --color-emerald-300: #6bdaa9;
+  --color-emerald-400: #33c98a;
+  --color-emerald-500: #12b877;
+  --color-emerald-600: #00a266;
+  --color-emerald-700: #008656;
+  --color-emerald-800: #056a46;
+  --color-emerald-900: #07563a;
+  --color-emerald-950: #032f20;
+
+  /* Secondary neutral — "teal" is used for muted text/borders in dark mode */
+  --color-teal-50: #f5f6f8;
+  --color-teal-100: #e9ebef;
+  --color-teal-200: #d3d7de;
+  --color-teal-300: #b0b6c0;
+  --color-teal-400: #8a919c;
+  --color-teal-500: #6b727d;
+  --color-teal-600: #555b65;
+  --color-teal-700: #43484f;
+  --color-teal-800: #33363c;
+  --color-teal-900: #26282d;
+  --color-teal-950: #18191c;
+
+  /* Surfaces */
+  --color-canvas: #f2f3f5;
+  --color-canvas-dark: #0b0b0d;
+  --color-surface-dark: #1b1c1f;
+  --color-surface-2-dark: #26272b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  body {
+    background: var(--color-canvas);
+  }
+  .dark body,
+  html.dark body {
+    background: var(--color-canvas-dark);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  .font-mono-num,
+  .font-mono {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  input, select, textarea, button {
+    font-family: inherit;
+  }
+}
+
+@layer components {
+  /* Card: borderless, soft shadow, 24px corners */
+  .sp-card {
+    border-radius: 1.5rem;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(16, 24, 40, 0.04);
+  }
+  .dark .sp-card {
+    background: var(--color-surface-dark);
+    box-shadow: none;
+  }
+
+  /* Filled input field (ColorOS style: grey fill, no outline until focus) */
+  .sp-field {
+    background: #f2f3f5;
+    border: 1px solid transparent;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  }
+  .sp-field:focus,
+  .sp-field:focus-within {
+    background: #ffffff;
+    border-color: var(--color-emerald-500);
+  }
+  .dark .sp-field {
+    background: var(--color-surface-2-dark);
+  }
+  .dark .sp-field:focus,
+  .dark .sp-field:focus-within {
+    background: #2d2e33;
+  }
+
+  /* Hero gradient (balance / savings headline cards) */
+  .sp-hero {
+    border-radius: 1.75rem;
+    color: #ffffff;
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(135deg, #14c27f 0%, #00a266 48%, #00835a 100%);
+    box-shadow: 0 12px 28px -12px rgba(0, 162, 102, 0.55);
+  }
+  .dark .sp-hero {
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(135deg, #0f9f68 0%, #077a50 55%, #05593b 100%);
+    box-shadow: none;
+  }
+
+  .sp-hero-blue {
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(135deg, #3b8ff0 0%, #257de0 50%, #1a62bb 100%);
+    box-shadow: 0 12px 28px -12px rgba(37, 125, 224, 0.55);
+  }
+  .dark .sp-hero-blue {
+    background:
+      radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 55%),
+      linear-gradient(135deg, #2a74c9 0%, #1d5ca6 55%, #164a87 100%);
+    box-shadow: none;
+  }
+
+  /* Segmented control (ColorOS tab switcher) */
+  .sp-segment {
+    background: #e7e9ec;
+    border-radius: 9999px;
+    padding: 3px;
+  }
+  .dark .sp-segment {
+    background: var(--color-surface-2-dark);
+  }
+
+  /* Section label above grouped cards */
+  .sp-section-title {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #6b727d;
+    padding: 0 0.25rem;
+  }
+
+  /* ColorOS-style toggle switch on a native checkbox */
+  .sp-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 44px;
+    height: 26px;
+    border-radius: 9999px;
+    background: #d3d7de;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    flex-shrink: 0;
+  }
+  .sp-switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.25);
+    transition: transform 0.2s ease;
+  }
+  .sp-switch:checked {
+    background: var(--color-emerald-600);
+  }
+  .sp-switch:checked::after {
+    transform: translateX(18px);
+  }
+  .sp-switch:focus-visible {
+    outline: 2px solid var(--color-emerald-500);
+    outline-offset: 2px;
+  }
+  .dark .sp-switch {
+    background: #43484f;
+  }
+  .dark .sp-switch:checked {
+    background: var(--color-emerald-500);
+  }
+
+  .sp-pressable {
+    transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s;
+  }
+  .sp-pressable:active {
+    transform: scale(0.97);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-safe-header {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px), 1.75rem);
+}
+
+@media (min-width: 1024px) {
+  .pt-safe-header {
+    padding-top: 0px;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px), 0.25rem);
+}
+
+/* Hide scrollbars on horizontal chip rows */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+/* Recharts: no focus outline box on tap */
+.recharts-wrapper *:focus,
+.recharts-surface:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
