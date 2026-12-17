@@ -100,7 +100,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         onRestoreState(check.state);
         onNotify('Backup restored successfully.');
       } catch {
-        setRestoreError('Could not read backup file. Ensure it is a valid SalaryPulse JSON backup.');
+        setRestoreError('Could not read backup file. Ensure it is a valid MoneyNest (or SalaryPulse) JSON backup.');
       }
     };
     reader.readAsText(file);

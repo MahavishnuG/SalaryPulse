@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from "react";
 import {
   Check,
   Lock,
@@ -9,18 +9,18 @@ import {
   ShieldCheck,
   Trash2,
   X,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   EXPENSE_CATEGORIES,
   ExpenseCategory,
   ParsedSmsTransaction,
   SmsTrackerSettings,
-} from '../types/finance';
-import { formatINR, formatShortDate } from '../utils/finance';
+} from "../types/finance";
+import { formatINR, formatShortDate } from "../utils/finance";
 
 export interface NativeSmsStatus {
   supported: boolean;
-  access: 'granted' | 'denied' | 'prompt' | 'unavailable';
+  access: "granted" | "denied" | "prompt" | "unavailable";
   syncing: boolean;
   lastSyncAt: number | null;
 }
@@ -29,7 +29,10 @@ interface SmsTrackerPanelProps {
   settings: SmsTrackerSettings;
   smsTransactions: ParsedSmsTransaction[];
   onUpdateSettings: (next: SmsTrackerSettings) => void;
-  onScanSms: (rawText: string, sender: string) => { ok: boolean; summary: string };
+  onScanSms: (
+    rawText: string,
+    sender: string,
+  ) => { ok: boolean; summary: string };
   onApproveSms: (smsId: string, category: ExpenseCategory) => void;
   onRejectSms: (smsId: string) => void;
   onDeleteSms: (smsId: string) => void;
@@ -52,19 +55,24 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
   onSyncSmsNow,
   onOpenAppSettings,
 }) => {
-  const [senderInput, setSenderInput] = useState('');
-  const [smsBody, setSmsBody] = useState('');
-  const [scanFeedback, setScanFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [categoryOverrides, setCategoryOverrides] = useState<Record<string, ExpenseCategory>>({});
+  const [senderInput, setSenderInput] = useState("");
+  const [smsBody, setSmsBody] = useState("");
+  const [scanFeedback, setScanFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [categoryOverrides, setCategoryOverrides] = useState<
+    Record<string, ExpenseCategory>
+  >({});
 
   const pendingItems = useMemo(
-    () => smsTransactions.filter((s) => s.status === 'pending_approval'),
-    [smsTransactions]
+    () => smsTransactions.filter((s) => s.status === "pending_approval"),
+    [smsTransactions],
   );
 
   const historyItems = useMemo(
-    () => smsTransactions.filter((s) => s.status !== 'pending_approval'),
-    [smsTransactions]
+    () => smsTransactions.filter((s) => s.status !== "pending_approval"),
+    [smsTransactions],
   );
 
   const handleScanSubmit = (e: React.FormEvent) => {
@@ -72,40 +80,66 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
     if (!settings.enabled) {
       setScanFeedback({
         ok: false,
-        text: 'Enable Smart Bank SMS Tracker above before scanning messages.',
+        text: "Enable Smart Bank SMS Tracker above before scanning messages.",
       });
       return;
     }
     if (!smsBody.trim()) {
       setScanFeedback({
         ok: false,
-        text: 'Paste a bank transaction SMS above before scanning.',
+        text: "Paste a bank transaction SMS above before scanning.",
       });
       return;
     }
-    const result = onScanSms(smsBody.trim(), senderInput.trim() || 'BANK-SMS');
+    const result = onScanSms(smsBody.trim(), senderInput.trim() || "BANK-SMS");
     setScanFeedback({ ok: result.ok, text: result.summary });
     if (result.ok) {
-      setSmsBody('');
+      setSmsBody("");
     }
   };
 
-  const statusMeta = (status: ParsedSmsTransaction['status']) => {
+  const statusMeta = (status: ParsedSmsTransaction["status"]) => {
     switch (status) {
-      case 'approved':
-        return { label: 'Added to expenses', cls: 'text-emerald-700 dark:text-emerald-400' };
-      case 'refund_logged':
-        return { label: 'Refund detected', cls: 'text-sky-600 dark:text-sky-300' };
-      case 'salary_logged':
-        return { label: 'Salary credited', cls: 'text-emerald-700 dark:text-emerald-400' };
-      case 'duplicate_ignored':
-        return { label: 'Duplicate ignored', cls: 'text-amber-600 dark:text-amber-400' };
-      case 'security_ignored':
-        return { label: 'OTP / security ignored', cls: 'text-slate-500 dark:text-teal-300/70' };
-      case 'rejected':
-        return { label: 'Dismissed', cls: 'text-slate-500 dark:text-slate-400' };
+      case "approved":
+        return {
+          label: "Added to expenses",
+          cls: "text-emerald-700 dark:text-emerald-400",
+        };
+      case "refund_logged":
+        return {
+          label: "Refund detected",
+          cls: "text-sky-600 dark:text-sky-300",
+        };
+      case "income_added":
+        return {
+          label: "Added to income",
+          cls: "text-emerald-700 dark:text-emerald-400",
+        };
+      case "salary_logged":
+        return {
+          label: "Salary credited",
+          cls: "text-emerald-700 dark:text-emerald-400",
+        };
+      case "duplicate_ignored":
+        return {
+          label: "Duplicate ignored",
+          cls: "text-amber-600 dark:text-amber-400",
+        };
+      case "security_ignored":
+        return {
+          label: "OTP / security ignored",
+          cls: "text-slate-500 dark:text-teal-300/70",
+        };
+      case "rejected":
+        return {
+          label: "Dismissed",
+          cls: "text-slate-500 dark:text-slate-400",
+        };
       default:
-        return { label: 'Waiting for approval', cls: 'text-amber-600 dark:text-amber-400' };
+        return {
+          label: "Waiting for approval",
+          cls: "text-amber-600 dark:text-amber-400",
+        };
     }
   };
 
@@ -120,39 +154,44 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               <h2 className="text-base font-bold text-slate-900 dark:text-white">
                 Read bank SMS automatically
               </h2>
-              {nativeSms.access === 'granted' ? (
+              {nativeSms.access === "granted" ? (
                 <p className="text-xs text-slate-500 dark:text-teal-300/70 mt-1">
                   {nativeSms.syncing
-                    ? 'Reading new bank messages…'
+                    ? "Reading new bank messages…"
                     : nativeSms.lastSyncAt
-                      ? `On · last checked ${new Date(nativeSms.lastSyncAt).toLocaleString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          hour: 'numeric',
-                          minute: '2-digit',
+                      ? `On · last checked ${new Date(
+                          nativeSms.lastSyncAt,
+                        ).toLocaleString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          hour: "numeric",
+                          minute: "2-digit",
                         })}`
-                      : 'On · new bank SMS are picked up as they arrive.'}
+                      : "On · new bank SMS are picked up as they arrive."}
                 </p>
               ) : (
                 <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-1 leading-relaxed">
-                  SalaryPulse can read SMS from bank and UPI sender IDs (like VM-HDFCBK or AD-SBIUPI) to
-                  record your spending, salary and refunds automatically. Messages are processed only on
-                  this phone and are never uploaded. Messages from personal numbers and OTP / PIN messages
-                  are ignored.
+                  MoneyNest can read SMS from bank and UPI sender IDs (like
+                  VM-HDFCBK or AD-SBIUPI) to record your spending, salary and
+                  refunds automatically. Messages are processed only on this
+                  phone and are never uploaded. Messages from personal numbers
+                  and OTP / PIN messages are ignored.
                 </p>
               )}
             </div>
           </div>
 
-          {nativeSms.access === 'granted' ? (
+          {nativeSms.access === "granted" ? (
             <button
               type="button"
               onClick={onSyncSmsNow}
               disabled={nativeSms.syncing}
               className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-semibold"
             >
-              <RefreshCw className={`w-4 h-4 ${nativeSms.syncing ? 'animate-spin' : ''}`} />
-              <span>{nativeSms.syncing ? 'Syncing…' : 'Sync now'}</span>
+              <RefreshCw
+                className={`w-4 h-4 ${nativeSms.syncing ? "animate-spin" : ""}`}
+              />
+              <span>{nativeSms.syncing ? "Syncing…" : "Sync now"}</span>
             </button>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -164,7 +203,7 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
                 <Lock className="w-4 h-4" />
                 <span>Allow SMS access</span>
               </button>
-              {nativeSms.access === 'denied' && (
+              {nativeSms.access === "denied" && (
                 <button
                   type="button"
                   onClick={onOpenAppSettings}
@@ -175,9 +214,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               )}
             </div>
           )}
-          {nativeSms.access === 'denied' && (
+          {nativeSms.access === "denied" && (
             <p className="text-xs text-amber-600 dark:text-amber-400">
-              SMS access is blocked. In phone settings choose Permissions → SMS → Allow, then come back.
+              SMS access is blocked. In phone settings choose Permissions → SMS
+              → Allow, then come back.
             </p>
           )}
         </section>
@@ -191,7 +231,9 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               <span>Smart Bank SMS Tracker</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-teal-300/70 mt-1">
-              Detects Indian bank debits, UPI payments, card spends, salary credits, and refunds locally — with automatic duplicate and OTP protection.
+              Detects Indian bank debits, UPI payments, card spends, salary
+              credits, and refunds locally — with automatic duplicate and OTP
+              protection.
             </p>
           </div>
 
@@ -204,7 +246,9 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               }
               className="sp-switch"
             />
-            <span>{settings.enabled ? 'Tracker Active' : 'Tracker Paused'}</span>
+            <span>
+              {settings.enabled ? "Tracker Active" : "Tracker Paused"}
+            </span>
           </label>
         </div>
 
@@ -214,7 +258,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               type="checkbox"
               checked={settings.autoApproveDebits}
               onChange={(e) =>
-                onUpdateSettings({ ...settings, autoApproveDebits: e.target.checked })
+                onUpdateSettings({
+                  ...settings,
+                  autoApproveDebits: e.target.checked,
+                })
               }
               className="sp-switch shrink-0"
             />
@@ -225,7 +272,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               type="checkbox"
               checked={settings.ignoreDuplicates}
               onChange={(e) =>
-                onUpdateSettings({ ...settings, ignoreDuplicates: e.target.checked })
+                onUpdateSettings({
+                  ...settings,
+                  ignoreDuplicates: e.target.checked,
+                })
               }
               className="sp-switch shrink-0"
             />
@@ -236,7 +286,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               type="checkbox"
               checked={settings.detectRefunds}
               onChange={(e) =>
-                onUpdateSettings({ ...settings, detectRefunds: e.target.checked })
+                onUpdateSettings({
+                  ...settings,
+                  detectRefunds: e.target.checked,
+                })
               }
               className="sp-switch shrink-0"
             />
@@ -247,7 +300,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               type="checkbox"
               checked={settings.detectSalaryCredits}
               onChange={(e) =>
-                onUpdateSettings({ ...settings, detectSalaryCredits: e.target.checked })
+                onUpdateSettings({
+                  ...settings,
+                  detectSalaryCredits: e.target.checked,
+                })
               }
               className="sp-switch shrink-0"
             />
@@ -257,7 +313,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
 
         <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
           <ShieldCheck className="w-4 h-4 shrink-0" />
-          <span>100% offline on-device parsing · Never reads or stores OTPs, UPI PINs, or bank passwords.</span>
+          <span>
+            100% offline on-device parsing · Never reads or stores OTPs, UPI
+            PINs, or bank passwords.
+          </span>
         </div>
       </section>
 
@@ -273,16 +332,19 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               Scan or Import Bank SMS
             </h3>
             <p className="text-xs text-slate-500 dark:text-teal-300/70">
-              {nativeSms?.access === 'granted'
-                ? 'Bank SMS are read automatically. You can also paste one here to add it by hand.'
-                : 'Paste a bank alert SMS below to parse debits, salary credits, or refunds locally'}
+              {nativeSms?.access === "granted"
+                ? "Bank SMS are read automatically. You can also paste one here to add it by hand."
+                : "Paste a bank alert SMS below to parse debits, salary credits, or refunds locally"}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-4">
-            <label htmlFor="sms-sender" className="block text-xs font-medium text-slate-600 dark:text-teal-200/80 mb-1">
+            <label
+              htmlFor="sms-sender"
+              className="block text-xs font-medium text-slate-600 dark:text-teal-200/80 mb-1"
+            >
               SMS Sender ID
             </label>
             <input
@@ -296,7 +358,10 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
           </div>
 
           <div className="sm:col-span-8">
-            <label htmlFor="sms-body" className="block text-xs font-medium text-slate-600 dark:text-teal-200/80 mb-1">
+            <label
+              htmlFor="sms-body"
+              className="block text-xs font-medium text-slate-600 dark:text-teal-200/80 mb-1"
+            >
               Bank SMS Message
             </label>
             <textarea
@@ -318,8 +383,8 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
             role="status"
             className={`rounded-xl px-4 py-2.5 text-xs font-medium border ${
               scanFeedback.ok
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200'
-                : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200'
+                ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-200"
+                : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200"
             }`}
           >
             {scanFeedback.text}
@@ -348,7 +413,7 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
               Waiting for Approval
             </h3>
             <p className="text-xs text-slate-500 dark:text-teal-300/70 mt-0.5">
-              Review detected bank debits before adding them to your expenses
+              Check each bank SMS: debits go to expenses, credits go to income
             </p>
           </div>
           <span
@@ -361,12 +426,14 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
 
         {pendingItems.length === 0 ? (
           <p className="py-8 text-center text-sm text-slate-500 dark:text-teal-200/70">
-            No bank SMS transactions waiting for approval.
+            No bank SMS waiting for approval.
           </p>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-teal-900/50">
             {pendingItems.map((item) => {
-              const selectedCategory = categoryOverrides[item.id] ?? item.category;
+              const selectedCategory =
+                categoryOverrides[item.id] ?? item.category;
+              const isCredit = item.kind === "credit" || item.kind === "refund";
               return (
                 <div
                   key={item.id}
@@ -377,20 +444,39 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
                       <span className="text-sm font-bold text-slate-900 dark:text-white">
                         {item.merchant}
                       </span>
-                      <span className="text-sm font-bold font-mono-num text-rose-600 dark:text-rose-400">
-                        -{formatINR(item.amount)}
+                      <span
+                        className={`text-sm font-bold font-mono-num ${
+                          isCredit
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {isCredit ? "+" : "-"}
+                        {formatINR(item.amount)}
                       </span>
+                      {isCredit && (
+                        <span className="rounded-full bg-emerald-50 dark:bg-emerald-400/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {item.kind === "refund" ? "Refund" : "Money received"}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-teal-300/70 flex flex-wrap items-center gap-x-1.5">
-                      <span>{item.bankName}{item.accountLast4 ? ` XX${item.accountLast4}` : ''}</span>
+                      <span>
+                        {item.bankName}
+                        {item.accountLast4 ? ` XX${item.accountLast4}` : ""}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span>{item.paymentMethod}</span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono-num">{formatShortDate(item.date)}</span>
+                      <span className="font-mono-num">
+                        {formatShortDate(item.date)}
+                      </span>
                       {item.referenceId && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono-num">Ref {item.referenceId}</span>
+                          <span className="font-mono-num">
+                            Ref {item.referenceId}
+                          </span>
                         </>
                       )}
                     </p>
@@ -400,36 +486,52 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <label htmlFor={`cat-${item.id}`} className="sr-only">
-                      Category for {item.merchant}
-                    </label>
-                    <select
-                      id={`cat-${item.id}`}
-                      value={selectedCategory}
-                      onChange={(e) =>
-                        setCategoryOverrides((prev) => ({
-                          ...prev,
-                          [item.id]: e.target.value as ExpenseCategory,
-                        }))
-                      }
-                      className="h-10 rounded-xl sp-field px-2.5 text-xs font-medium text-slate-900 dark:text-white"
-                    >
-                      {EXPENSE_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                    {isCredit ? (
+                      <button
+                        type="button"
+                        onClick={() => onApproveSms(item.id, selectedCategory)}
+                        aria-label={`Add ${item.merchant} ${formatINR(item.amount)} to income`}
+                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 transition whitespace-nowrap"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Add to Income</span>
+                      </button>
+                    ) : (
+                      <>
+                        <label htmlFor={`cat-${item.id}`} className="sr-only">
+                          Category for {item.merchant}
+                        </label>
+                        <select
+                          id={`cat-${item.id}`}
+                          value={selectedCategory}
+                          onChange={(e) =>
+                            setCategoryOverrides((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value as ExpenseCategory,
+                            }))
+                          }
+                          className="h-10 rounded-xl sp-field px-2.5 text-xs font-medium text-slate-900 dark:text-white"
+                        >
+                          {EXPENSE_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
 
-                    <button
-                      type="button"
-                      onClick={() => onApproveSms(item.id, selectedCategory)}
-                      aria-label={`Approve and add ${item.merchant} ${formatINR(item.amount)}`}
-                      className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 transition whitespace-nowrap"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Approve &amp; Add</span>
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onApproveSms(item.id, selectedCategory)
+                          }
+                          aria-label={`Approve and add ${item.merchant} ${formatINR(item.amount)}`}
+                          className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 transition whitespace-nowrap"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Approve &amp; Add</span>
+                        </button>
+                      </>
+                    )}
 
                     <button
                       type="button"
@@ -448,17 +550,15 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
       </section>
 
       {/* Processed & Ignored SMS Activity Log */}
-      <section
-        aria-label="Processed SMS activity"
-        className="sp-card p-5"
-      >
+      <section aria-label="Processed SMS activity" className="sp-card p-5">
         <h3 className="text-base font-bold text-slate-900 dark:text-white mb-3">
           Processed &amp; Ignored SMS Log
         </h3>
 
         {historyItems.length === 0 ? (
           <p className="py-6 text-center text-sm text-slate-500 dark:text-teal-200/70">
-            Approved transactions, refunds, duplicates, and skipped OTP alerts will appear here.
+            Approved transactions, refunds, duplicates, and skipped OTP alerts
+            will appear here.
           </p>
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-teal-900/50">
@@ -476,13 +576,19 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-teal-300/70 flex flex-wrap items-center gap-x-1.5">
                       <span>{item.bankName}</span>
                       <span aria-hidden="true">·</span>
-                      <span className={`font-semibold ${meta.cls}`}>{meta.label}</span>
+                      <span className={`font-semibold ${meta.cls}`}>
+                        {meta.label}
+                      </span>
                       <span aria-hidden="true">·</span>
-                      <span className="font-mono-num">{formatShortDate(item.date)}</span>
+                      <span className="font-mono-num">
+                        {formatShortDate(item.date)}
+                      </span>
                       {item.referenceId && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono-num">Ref {item.referenceId}</span>
+                          <span className="font-mono-num">
+                            Ref {item.referenceId}
+                          </span>
                         </>
                       )}
                     </p>
@@ -492,12 +598,18 @@ export const SmsTrackerPanel: React.FC<SmsTrackerPanelProps> = ({
                     {item.amount > 0 && (
                       <span
                         className={`text-sm font-bold font-mono-num ${
-                          item.kind === 'refund' || item.kind === 'salary_credit'
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-white'
+                          item.kind === "refund" ||
+                          item.kind === "salary_credit" ||
+                          item.kind === "credit"
+                            ? "text-emerald-700 dark:text-emerald-400"
+                            : "text-slate-900 dark:text-white"
                         }`}
                       >
-                        {item.kind === 'refund' || item.kind === 'salary_credit' ? '+' : '-'}
+                        {item.kind === "refund" ||
+                        item.kind === "salary_credit" ||
+                        item.kind === "credit"
+                          ? "+"
+                          : "-"}
                         {formatINR(item.amount)}
                       </span>
                     )}

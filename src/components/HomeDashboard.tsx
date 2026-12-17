@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import {
   AlertTriangle,
-  BarChart3,
+  ArrowDownLeft,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
@@ -241,6 +241,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     [state.savingsGoals]
   );
 
+  /* Recent activity: expenses and money received, newest first */
+  const recentActivity = useMemo(() => {
+    const items: Array<
+      | { type: 'expense'; date: string; key: string; expense: Expense }
+      | { type: 'income'; date: string; key: string; income: AppState['incomes'][number] }
+    > = [
+      ...recentExpenses.map((e) => ({ type: 'expense' as const, date: e.date, key: e.createdAt + e.id, expense: e })),
+      ...metrics.cycleIncomes.map((i) => ({ type: 'income' as const, date: i.date, key: i.createdAt + i.id, income: i })),
+    ];
+    return items.sort((a, b) => (a.date === b.date ? b.key.localeCompare(a.key) : b.date.localeCompare(a.date))).slice(0, 6);
+  }, [recentExpenses, metrics.cycleIncomes]);
+
   const todayPct = dailyLimit.todayLimit > 0 ? (dailyLimit.spentToday / dailyLimit.todayLimit) * 100 : 0;
   const gaugeColor = dailyLimit.isExceeded ? '#ef4444' : todayPct >= 80 ? '#f2a600' : accent;
 
@@ -252,9 +264,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     testId: string;
   }> = [
     { label: 'Add expense', icon: Plus, onClick: onAddExpense, testId: 'qa-add-expense' },
+    { label: 'Add income', icon: ArrowDownLeft, onClick: () => onNavigate('transactions', 'income'), testId: 'qa-income' },
     { label: 'Bank SMS', icon: MessageSquareText, onClick: () => onNavigate('transactions', 'sms'), badge: pendingSms, testId: 'qa-sms' },
     { label: 'Bills', icon: CalendarClock, onClick: () => onNavigate('transactions', 'bills'), testId: 'qa-bills' },
-    { label: 'Reports', icon: BarChart3, onClick: () => onNavigate('transactions', 'analytics'), testId: 'qa-reports' },
   ];
 
   return (
@@ -311,7 +323,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
               <div className="mt-5 grid grid-cols-3 gap-2">
                 {[
-                  { label: 'Salary', value: metrics.monthlyIncome, id: 'monthly-salary-value' },
+                  { label: metrics.otherIncome > 0 ? 'Income' : 'Salary', value: metrics.totalIncome, id: 'monthly-salary-value' },
                   { label: 'Spent', value: metrics.totalExpenses, id: 'total-expenses-value' },
                   { label: 'Saved', value: metrics.savingsContributions, id: 'total-savings-value' },
                 ].map((k) => (
@@ -324,6 +336,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 ))}
               </div>
 
+              {metrics.otherIncome > 0 && (
+                <p className="mt-3 text-xs text-white/85">
+                  Includes <span className="font-semibold font-mono-num text-white">+{formatINR(metrics.otherIncome)}</span> other
+                  income this cycle
+                </p>
+              )}
               <p className="mt-4 text-xs text-white/80">
                 Next salary {cycle.daysUntilNextSalary === 0 ? 'today' : `in ${cycle.daysUntilNextSalary} ${cycle.daysUntilNextSalary === 1 ? 'day' : 'days'}`} ·{' '}
                 {formatShortDate(cycle.nextPayday)}
@@ -761,10 +779,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <section aria-label="Recent transactions" className="sp-card p-5">
         <CardHeader
           title="Recent Transactions"
-          subtitle="Latest expenses in this salary cycle"
+          subtitle="Latest spending and money received this cycle"
           action={{ label: 'View All', onClick: () => onNavigate('transactions', 'expenses') }}
         />
-        {recentExpenses.length === 0 ? (
+        {recentActivity.length === 0 ? (
           <div className="py-8 text-center">
             <span className="mx-auto w-12 h-12 rounded-full bg-slate-100 dark:bg-white/5 text-slate-400 flex items-center justify-center">
               <ReceiptText className="w-6 h-6" />
@@ -780,7 +798,35 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         ) : (
           <ul className="-mx-2">
-            {recentExpenses.slice(0, 6).map((exp) => {
+            {recentActivity.map((item) => {
+              if (item.type === 'income') {
+                const inc = item.income;
+                return (
+                  <li key={`inc-${inc.id}`} className="flex items-center gap-3 rounded-2xl px-2 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('transactions', 'income')}
+                      aria-label={`Open income ${inc.description}`}
+                      className="flex flex-1 min-w-0 items-center gap-3 text-left"
+                    >
+                      <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-emerald-50 text-emerald-600 dark:bg-emerald-400/12 dark:text-emerald-400">
+                        <ArrowDownLeft className="w-5 h-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-slate-900 dark:text-white truncate">{inc.description}</span>
+                        <span className="block text-[11px] text-slate-500 dark:text-teal-400 truncate">
+                          Income · {inc.paymentMethod} · {formatShortDate(inc.date)}
+                        </span>
+                      </span>
+                      <span className="text-sm font-semibold font-mono-num text-emerald-600 dark:text-emerald-400 shrink-0">
+                        +{formatINR(inc.amount)}
+                      </span>
+                    </button>
+                    <span className="w-9 shrink-0" aria-hidden="true" />
+                  </li>
+                );
+              }
+              const exp = item.expense;
               const Icon = CATEGORY_ICONS[exp.category];
               return (
                 <li key={exp.id} className="flex items-center gap-3 rounded-2xl px-2 py-2.5">

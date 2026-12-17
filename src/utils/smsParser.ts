@@ -102,6 +102,12 @@ const SENDER_PREFIXES: Array<{ prefix: string; name: string }> = [
   { prefix: 'HDFC', name: 'HDFC Bank' },
   { prefix: 'ICICI', name: 'ICICI Bank' },
   { prefix: 'SBI', name: 'SBI' },
+  { prefix: 'IDBI', name: 'IDBI Bank' },
+  { prefix: 'UNION', name: 'Union Bank' },
+  { prefix: 'IOB', name: 'Indian Overseas Bank' },
+  { prefix: 'INDB', name: 'Indian Bank' },
+  { prefix: 'CBOI', name: 'Central Bank' },
+  { prefix: 'AUBANK', name: 'AU Bank' },
   { prefix: 'AXIS', name: 'Axis Bank' },
   { prefix: 'KOTAK', name: 'Kotak Bank' },
   { prefix: 'IDFC', name: 'IDFC First' },
@@ -135,10 +141,10 @@ function detectBankName(text: string, sender: string): string {
 
 function extractAmount(text: string): number {
   const patterns = [
-    /(?:INR|Rs\.?|₹)\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i,
-    /([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\s*(?:INR|Rs\.?|rupees)/i,
+    /(?:INR|Rs\.?|₹)\s*([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)(?![0-9])/i,
+    /([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)(?![0-9])\s*(?:INR|Rs\.?|rupees)/i,
     // No currency word, e.g. SBI UPI: "A/C X1234 debited by 350.0"
-    /\b(?:debited|credited)\s+(?:by|for|with)\s+([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i,
+    /\b(?:debited|credited)\s+(?:by|for|with)\s+([0-9]+(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?)(?![0-9])/i,
   ];
   for (const regex of patterns) {
     const match = text.match(regex);
@@ -169,7 +175,47 @@ function detectPaymentMethod(text: string): PaymentMethod {
   return 'Bank';
 }
 
+const STOP_WORDS = /^(your|the|account|a\/c|ac|card|bank|sbi|hdfc|icici|axis|idbi|you)$/i;
+const NAME_END =
+  '(?=\\s*(?:on\\b|via\\b|UPI\\b|Ref\\b|RRN\\b|UTR\\b|IMPS\\b|NEFT\\b|Avl\\b|Bal\\b|to\\b|in\\b|dated\\b|[.(|]|$))';
+
+function tidyName(raw: string): string {
+  return raw
+    .replace(/@[a-z0-9]+$/i, '')
+    .replace(/[._-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+/** Who sent the money: "from K R MAMATHA", "by mamatha@ybl", "from VPA abc@okaxis". */
+function extractCreditSource(text: string): string | null {
+  const patterns = [
+    /(?:from|by)\s+(?:VPA\s+)?([A-Za-z0-9._\-]+@[A-Za-z0-9]+)/i,
+    new RegExp(`(?:from|by)\\s+(?:VPA\\s+)?([A-Za-z0-9&'.@\\-\\s]{2,40}?)${NAME_END}`, 'i'),
+    /(?:VPA|UPI\/P2A\/|UPI\/)([A-Za-z0-9._\-@]{3,32})/i,
+  ];
+  for (const regex of patterns) {
+    const match = text.match(regex);
+    if (match && match[1]) {
+      const name = tidyName(match[1]);
+      if (
+        name.length >= 2 &&
+        !STOP_WORDS.test(name) &&
+        !/^(a\/?c\b|x+\d+|\+?\d+$|rs\.?\s*\d|inr\b|your\b)/i.test(name)
+      ) {
+        return name;
+      }
+    }
+  }
+  return null;
+}
+
 function extractMerchant(text: string, kind: SmsTransactionKind, bankName: string): string {
+  if (kind === 'credit' || kind === 'refund') {
+    const source = extractCreditSource(text);
+    if (source) return source;
+  }
   // Common Indian SMS merchant patterns: "at Swiggy", "to Zomato", "Info: UPI/Amazon", "VPA swiggy@axis"
   const patterns = [
     /(?:at|to|towards|for|merchant)\s+([A-Za-z0-9&'.\-\s]{2,34}?)(?=\s*(?:on\b|via\b|UPI\b|Ref\b|UTR\b|Avl\b|Bal\b|from\b|dated\b|\.|\(|\||$))/i,
@@ -185,7 +231,8 @@ function extractMerchant(text: string, kind: SmsTransactionKind, bankName: strin
         .trim();
       if (
         candidate.length >= 2 &&
-        !/^(your|the|account|a\/c|card|bank|sbi|hdfc|icici|axis)$/i.test(candidate)
+        !/^(your|the|account|a\/c|card|bank|sbi|hdfc|icici|axis)$/i.test(candidate) &&
+        !/^your\b/i.test(candidate)
       ) {
         return candidate.replace(/\b\w/g, (ch) => ch.toUpperCase());
       }
@@ -194,6 +241,7 @@ function extractMerchant(text: string, kind: SmsTransactionKind, bankName: strin
 
   if (kind === 'salary_credit') return `${bankName} Salary Credit`;
   if (kind === 'refund') return `${bankName} Merchant Refund`;
+  if (kind === 'credit') return `${bankName} Credit`;
   return `${bankName} Transaction`;
 }
 
@@ -306,7 +354,8 @@ export function parseBankSms(
   } else if (DEBIT_PATTERN.test(cleanText)) {
     kind = 'debit';
   } else if (CREDIT_PATTERN.test(cleanText)) {
-    kind = 'refund';
+    // Money received: UPI/IMPS/NEFT from a person or company, interest, cashback...
+    kind = 'credit';
   }
 
   const accountLast4 = extractAccountLast4(cleanText);

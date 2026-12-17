@@ -132,3 +132,49 @@ test('bank name comes from DLT sender ID like JD-ICICIT', () => {
   assert.equal(r.amount, 45000);
   assert.equal(r.bankName, 'ICICI Bank');
 });
+
+test('amounts without commas keep every digit (IDBI "Sent Rs.1120.00")', () => {
+  const now = new Date('2026-12-16T12:00:00+05:30');
+  const cases: Array<[string, number]> = [
+    ['Sent Rs.1120.00 from A/c +5575 on 14-12-26 to STATE TRANSPORT CORPORATION.RRN 634512987654', 1120],
+    ['Sent Rs.1000.00 from A/c +5575 on 14-12-26 to STATE TRANSPORT CORPORATION.RRN 634512987655', 1000],
+    ['Sent Rs.5000 from A/c +5575 on 14-12-26 to K R MAMATHA.RRN 634512987656', 5000],
+    ['Rs 1,12,500.50 debited from A/c XX4521 on 16-12-26 to VPA shop@okhdfc', 112500.5],
+    ['INR 45000.00 debited from A/c XX4521 on 16-12-26 to VPA rent@okicici', 45000],
+  ];
+  for (const [body, amount] of cases) {
+    const r = parseBankSms(body, 'JK-IDBIBK', now);
+    assert.equal(r.amount, amount, body);
+  }
+});
+
+test('money received is a credit with the sender name', () => {
+  const now = new Date('2026-12-17T12:00:00+05:30');
+  const a = parseBankSms(
+    'Your A/c XX5575 is credited with Rs.500.00 on 15-12-26 from K R MAMATHA. RRN 634512987657. Avl Bal Rs.4,210.00',
+    'JK-INDBNK',
+    now
+  );
+  assert.equal(a.kind, 'credit');
+  assert.equal(a.amount, 500);
+  assert.equal(a.merchant, 'K R MAMATHA');
+  assert.equal(a.bankName, 'Indian Bank');
+
+  const b = parseBankSms(
+    'Rs.2,000.00 credited to A/c XX4521 on 16-12-26 by mamatha.kr@okaxis (UPI Ref No 600011112223). -HDFC Bank',
+    'VM-HDFCBK',
+    now
+  );
+  assert.equal(b.kind, 'credit');
+  assert.equal(b.amount, 2000);
+  assert.equal(b.merchant, 'Mamatha Kr');
+});
+
+test('salary credit and refund are not plain credits', () => {
+  const now = new Date('2026-12-17T12:00:00+05:30');
+  assert.equal(
+    parseBankSms('INR 35,000.00 credited to Acct XX221 on 01-Dec-26 towards SALARY.', 'JD-ICICIT', now).kind,
+    'salary_credit'
+  );
+  assert.equal(parseBankSms('Refund of Rs. 899 has been processed to your card', 'BZ-AMAZON', now).kind, 'refund');
+});

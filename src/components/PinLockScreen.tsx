@@ -75,13 +75,14 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
       aria-labelledby="pin-lock-title"
     >
       <div className="w-full max-w-[300px] flex flex-col items-center">
-        <div className="w-12 h-12 rounded-full bg-white/15 backdrop-blur flex items-center justify-center mb-4">
-          <Lock className="w-5 h-5 text-white" />
-        </div>
-        <h1 id="pin-lock-title" className="text-xl font-semibold tracking-tight text-white">
-          Enter PIN
+        <img src="/favicon.png" alt="" className="w-16 h-16 rounded-2xl mb-3 shadow-[0_8px_24px_rgba(0,0,0,0.35)]" />
+        <p className="text-lg font-bold tracking-tight text-white">
+          Money<span className="text-amber-400">Nest</span>
+        </p>
+        <p className="text-[11px] font-medium tracking-wide text-white/60 mb-5">Plan · Save · Grow</p>
+        <h1 id="pin-lock-title" className="text-base font-semibold tracking-tight text-white inline-flex items-center gap-1.5">
+          <Lock className="w-4 h-4" /> Enter PIN
         </h1>
-        <p className="mt-1 text-[13px] text-white/70 text-center">SalaryPulse is locked</p>
 
         <div className="flex items-center gap-5 my-8" aria-label={`Entered ${digits.length} of 4 digits`}>
           {[0, 1, 2, 3].map((idx) => (

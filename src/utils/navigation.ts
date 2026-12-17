@@ -140,9 +140,10 @@ export const TAB_ORDER: Record<NavTab, number> = {
 
 export const SUBTAB_ORDER: Record<TransactionsSubTab, number> = {
   expenses: 0,
-  bills: 1,
-  sms: 2,
-  analytics: 3,
+  income: 1,
+  bills: 2,
+  sms: 3,
+  analytics: 4,
 };
 
 export function getTabSlideDirection(fromTab: NavTab, toTab: NavTab): 1 | -1 {
@@ -172,7 +173,7 @@ export function parseHashToRoute(hash: string): AppRoute | null {
   if (parts.length === 0) return null;
 
   const validTabs: NavTab[] = ['home', 'transactions', 'savings', 'settings'];
-  const validSubTabs: TransactionsSubTab[] = ['expenses', 'bills', 'sms', 'analytics'];
+  const validSubTabs: TransactionsSubTab[] = ['expenses', 'income', 'bills', 'sms', 'analytics'];
   const validOverlays: AppOverlay[] = ['expense', 'salary', 'notifications'];
 
   const tab = parts[0] as NavTab;

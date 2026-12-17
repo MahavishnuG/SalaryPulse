@@ -11,7 +11,7 @@ export interface PushEnableResult {
 
 const ALERT_CHANNEL = 'alerts';
 const REMINDER_CHANNEL = 'bill_reminders';
-const SMALL_ICON = 'ic_stat_salarypulse';
+const SMALL_ICON = 'ic_stat_moneynest';
 const ICON_COLOR = '#10B981';
 
 export function triggerHapticAlert(): void {
@@ -189,7 +189,7 @@ export async function enableSmartDevicePush(): Promise<PushEnableResult> {
       await ensureNativeChannels();
       triggerHapticAlert();
       await deliverDeviceNotification(
-        'SalaryPulse alerts are on',
+        'MoneyNest alerts are on',
         'You will get alerts for salary, budget limits, bills, savings and bank SMS.',
         'salarypulse-welcome'
       );
@@ -198,7 +198,7 @@ export async function enableSmartDevicePush(): Promise<PushEnableResult> {
     return {
       enabled: false,
       mode: 'in_app',
-      message: 'Notifications are blocked. Turn them on in Android Settings → Apps → SalaryPulse → Notifications.',
+      message: 'Notifications are blocked. Turn them on in Android Settings → Apps → MoneyNest → Notifications.',
     };
   }
 
@@ -215,7 +215,7 @@ export async function enableSmartDevicePush(): Promise<PushEnableResult> {
     if (permission === 'granted') {
       triggerHapticAlert();
       await deliverDeviceNotification(
-        'SalaryPulse Alerts Enabled',
+        'MoneyNest Alerts Enabled',
         'You will receive real-time alerts for salary, budgets, bills, savings, and bank SMS.',
         'salarypulse-welcome'
       );

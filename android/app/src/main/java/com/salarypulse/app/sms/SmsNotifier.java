@@ -44,7 +44,7 @@ public final class SmsNotifier {
         } else {
             title = "Bank transaction detected";
         }
-        String text = sender + " · Tap to review in SalaryPulse";
+        String text = sender + " · Tap to review in MoneyNest";
 
         Intent launch = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
         if (launch == null) return;
@@ -53,8 +53,8 @@ public final class SmsNotifier {
                 ctx, 7101, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_stat_salarypulse)
-                .setColor(0xFF10B981)
+                .setSmallIcon(R.drawable.ic_stat_moneynest)
+                .setColor(0xFF00A266)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)

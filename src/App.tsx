@@ -18,6 +18,7 @@ import {
   BudgetAllocation,
   Expense,
   ExpenseCategory,
+  IncomeEntry,
   NavTab,
   NotificationCategory,
   NotificationRecord,
@@ -706,15 +707,19 @@ export default function App() {
       };
     }
 
-    if (parsed.kind === 'refund') {
-      const refundItem: ParsedSmsTransaction = {
+    // Money received (UPI / bank credit, refund, cashback): waits for approval, then becomes income
+    if (parsed.kind === 'refund' || parsed.kind === 'credit') {
+      if (parsed.kind === 'refund' && !tracker.detectRefunds) {
+        return { ok: true, summary: 'Refund detection is turned off.', kind: 'refund' };
+      }
+      const creditItem: ParsedSmsTransaction = {
         id: uid(),
         rawText,
         sender,
         receivedAt: now.toISOString(),
         date: parsed.date,
-        kind: 'refund',
-        status: 'refund_logged',
+        kind: parsed.kind,
+        status: 'pending_approval',
         amount: parsed.amount,
         bankName: parsed.bankName,
         accountLast4: parsed.accountLast4,
@@ -724,32 +729,35 @@ export default function App() {
         referenceId: parsed.referenceId,
         fingerprint: parsed.fingerprint,
       };
-      const refNotifs =
-        prefs.smsAlerts && tracker.detectRefunds
-          ? dispatchLocalNotifications(
-              [
-                {
-                  category: 'sms',
-                  severity: 'success',
-                  title: 'Refund Detected',
-                  message: `Refund of ${formatINR(parsed.amount)} credited to your ${parsed.bankName} account (${parsed.merchant}).`,
-                  actionTab: 'transactions',
-                  actionSubTab: 'sms',
-                },
-              ],
-              prefs.browserPushEnabled
-            )
-          : [];
+      const isRefund = parsed.kind === 'refund';
+      const creditNotifs = prefs.smsAlerts
+        ? dispatchLocalNotifications(
+            [
+              {
+                category: 'sms',
+                severity: 'success',
+                title: isRefund ? 'Refund received' : 'Money received',
+                message: `${formatINR(parsed.amount)} credited to your ${parsed.bankName} account${
+                  parsed.merchant ? ` from ${parsed.merchant}` : ''
+                }. Tap to add it to your income.`,
+                actionTab: 'transactions',
+                actionSubTab: 'sms',
+              },
+            ],
+            prefs.browserPushEnabled
+          )
+        : [];
       setState((prev) => ({
         ...prev,
-        smsTransactions: [refundItem, ...prev.smsTransactions].slice(0, 100),
-        notificationLog: [...refNotifs, ...prev.notificationLog].slice(0, 60),
+        smsTransactions: [creditItem, ...prev.smsTransactions].slice(0, 100),
+        notificationLog: [...creditNotifs, ...prev.notificationLog].slice(0, 60),
       }));
-      showToast(`Refund of ${formatINR(parsed.amount)} detected.`);
+      showToast(`${formatINR(parsed.amount)} received — waiting for your approval.`);
       return {
         ok: true,
-        summary: `Refund Detected – ${formatINR(parsed.amount)} credited to ${parsed.bankName}.`,
-        kind: 'refund',
+        summary: `${isRefund ? 'Refund' : 'Credit'} of ${formatINR(parsed.amount)} from ${parsed.merchant}. Waiting for your approval below.`,
+        kind: parsed.kind,
+        pending: true,
       };
     }
 
@@ -962,7 +970,82 @@ export default function App() {
     };
   };
 
+  /* ------------------------------ Income ------------------------------ */
+  const handleAddIncome = (entry: Omit<IncomeEntry, 'id' | 'createdAt'>) => {
+    const income: IncomeEntry = {
+      ...entry,
+      id: `inc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: toDateISO(new Date()),
+    };
+    setState((prev) => ({ ...prev, incomes: [income, ...prev.incomes] }));
+    showToast(`Income of ${formatINR(income.amount)} added.`);
+  };
+
+  const handleDeleteIncome = (id: string) => {
+    const removed = state.incomes.find((i) => i.id === id);
+    if (!removed) return;
+    setState((prev) => ({
+      ...prev,
+      incomes: prev.incomes.filter((i) => i.id !== id),
+      // An SMS credit that is removed from income can be approved again later
+      smsTransactions: prev.smsTransactions.map((sms) =>
+        sms.linkedIncomeId === id ? { ...sms, status: 'pending_approval', linkedIncomeId: undefined } : sms
+      ),
+    }));
+    setToastAction({
+      label: 'Undo',
+      run: () => {
+        setState((prev) =>
+          prev.incomes.some((i) => i.id === removed.id)
+            ? prev
+            : {
+                ...prev,
+                incomes: [removed, ...prev.incomes],
+                smsTransactions: prev.smsTransactions.map((sms) =>
+                  removed.smsId && sms.id === removed.smsId
+                    ? { ...sms, status: 'income_added', linkedIncomeId: removed.id }
+                    : sms
+                ),
+              }
+        );
+        setToast('Income restored.');
+        setToastAction(null);
+      },
+    });
+    setToast(`Deleted "${removed.description}".`);
+  };
+
   const handleApproveSms = (smsId: string, chosenCategory: ExpenseCategory) => {
+    const pendingCredit = state.smsTransactions.find(
+      (s) => s.id === smsId && s.status === 'pending_approval' && (s.kind === 'credit' || s.kind === 'refund')
+    );
+    if (pendingCredit) {
+      const incomeId = `inc-sms-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setState((prev) => {
+        const target = prev.smsTransactions.find((s) => s.id === smsId);
+        if (!target || target.status !== 'pending_approval') return prev;
+        if (prev.incomes.some((i) => i.smsId === smsId)) return prev;
+        const income: IncomeEntry = {
+          id: incomeId,
+          amount: target.amount,
+          date: target.date,
+          description: target.merchant,
+          source: target.kind === 'refund' ? 'refund' : 'transfer',
+          paymentMethod: target.paymentMethod,
+          smsId: target.id,
+          createdAt: toDateISO(new Date()),
+        };
+        return {
+          ...prev,
+          incomes: [income, ...prev.incomes],
+          smsTransactions: prev.smsTransactions.map((s) =>
+            s.id === smsId ? { ...s, status: 'income_added', linkedIncomeId: incomeId } : s
+          ),
+        };
+      });
+      showToast(`${formatINR(pendingCredit.amount)} added to income.`);
+      return;
+    }
     setState((prev) => {
       const target = prev.smsTransactions.find((s) => s.id === smsId);
       if (!target || target.status !== 'pending_approval') return prev;
@@ -1075,7 +1158,7 @@ export default function App() {
     }));
     setPushBanner({
       id: `push-enable-${Date.now()}`,
-      title: 'SalaryPulse Alerts Active',
+      title: 'MoneyNest Alerts Active',
       body: 'Real-time alerts are enabled for salary, budgets, bills, savings & bank SMS.',
       actionTab: 'home',
     });
@@ -1422,9 +1505,6 @@ export default function App() {
       stepped.stack,
       false
     );
-    if (stepped.atRoot) {
-      setToast("You're on the Home screen.");
-    }
     return true;
   };
 
@@ -1470,7 +1550,6 @@ export default function App() {
       const currentHash = window.location.hash;
       if (currentHash === lastWrittenHashRef.current) return;
       lastWrittenHashRef.current = currentHash;
-      const selfInitiated = selfInitiatedBackRef.current;
       selfInitiatedBackRef.current = false;
 
       if (isLockedRef.current) {
@@ -1487,18 +1566,7 @@ export default function App() {
 
       const mapped = routeByHashRef.current.get(currentHash);
       if (mapped) {
-        const prevTop = getCurrentRoute(navStackRef.current);
-        const mappedTop = getCurrentRoute(mapped);
         applyNavStack(mapped);
-        if (
-          !selfInitiated &&
-          prevTop.tab === 'home' &&
-          prevTop.overlay === 'none' &&
-          mappedTop.tab === 'home' &&
-          mappedTop.overlay === 'none'
-        ) {
-          setToast("You're on the Home screen.");
-        }
         return;
       }
 
@@ -1605,13 +1673,14 @@ export default function App() {
         <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-canvas-dark border-r border-slate-200/90 dark:border-teal-900/60 px-5 py-6 justify-between">
           <div>
             <div className="flex items-center gap-3 px-2 mb-8">
-              <img
-                src="/icon.svg"
-                alt="SalaryPulse logo"
-                className="w-9 h-9 rounded-xl shrink-0"
-              />
-              <span className="font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
-                SalaryPulse
+              <img src="/favicon.png" alt="" className="w-10 h-10 rounded-xl shrink-0" />
+              <span className="min-w-0">
+                <span className="block font-display text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap leading-tight">
+                  Money<span className="text-amber-500">Nest</span>
+                </span>
+                <span className="block text-[10px] font-semibold tracking-wide text-slate-500 dark:text-teal-400">
+                  Plan · Save · Grow
+                </span>
               </span>
             </div>
 
@@ -1679,6 +1748,14 @@ export default function App() {
                     <ArrowLeft className="w-[22px] h-[22px]" />
                   </button>
                 )}
+                {activeTab === 'home' && !canGoBack && (
+                  <img
+                    src="/favicon.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="lg:hidden w-10 h-10 rounded-xl shrink-0 shadow-[0_2px_8px_rgba(2,65,38,0.25)]"
+                  />
+                )}
                 <div className="min-w-0">
                   {activeTab === 'home' && !canGoBack && (
                     <p className="text-xs font-medium text-slate-500 dark:text-teal-400 leading-none mb-1">
@@ -1686,7 +1763,13 @@ export default function App() {
                     </p>
                   )}
                   <h1 className="font-display text-[22px] lg:text-2xl font-bold text-slate-900 dark:text-white truncate leading-tight">
-                    {activeTab === 'home' ? 'SalaryPulse' : pageTitle}
+                    {activeTab === 'home' ? (
+                      <>
+                        Money<span className="text-amber-500 dark:text-amber-400">Nest</span>
+                      </>
+                    ) : (
+                      pageTitle
+                    )}
                   </h1>
                 </div>
               </div>
@@ -1805,6 +1888,8 @@ export default function App() {
                       onApproveSms={handleApproveSms}
                       onRejectSms={handleRejectSms}
                       onDeleteSms={handleDeleteSms}
+                      onAddIncome={handleAddIncome}
+                      onDeleteIncome={handleDeleteIncome}
                     />
                   )}
 
@@ -1848,7 +1933,7 @@ export default function App() {
       </div>
 
       {/* Floating add button (mobile) */}
-      {!isLocked && (activeTab === 'home' || activeTab === 'transactions') && (
+      {!isLocked && (activeTab === 'home' || (activeTab === 'transactions' && transactionsSubTab !== 'income')) && (
         <button
           type="button"
           onClick={() => {

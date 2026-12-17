@@ -5,6 +5,7 @@ import {
   DerivedAlert,
   Expense,
   ExpenseCategory,
+  IncomeEntry,
   RecurringBill,
   SavingsContribution,
 } from '../types/finance';
@@ -180,6 +181,10 @@ export interface DailyLimitSummary {
 export interface CycleMetrics {
   cycle: SalaryCycleWindow;
   monthlyIncome: number;
+  /** Credits, refunds, bonus... received in this cycle (not the salary) */
+  otherIncome: number;
+  /** Salary + other income */
+  totalIncome: number;
   totalExpenses: number;
   billsSpent: number;
   dailyExpensesSpent: number;
@@ -196,6 +201,7 @@ export interface CycleMetrics {
   dailyLimit: DailyLimitSummary;
   cycleExpenses: Expense[];
   cycleSavings: SavingsContribution[];
+  cycleIncomes: IncomeEntry[];
 }
 
 export function getMonthlySalaryForKey(state: AppState, monthKey: string): number {
@@ -244,8 +250,14 @@ export function computeCycleMetrics(state: AppState, referenceDate: Date = new D
 
   const savingsContributions = dedupedSavings.reduce((acc, item) => acc + item.amount, 0);
 
-  // Formula 1: Available balance = Monthly income - Total expenses - Savings contributions
-  const availableBalance = monthlyIncome - totalExpenses - savingsContributions;
+  const cycleIncomes = (state.incomes ?? []).filter((i) =>
+    isDateInRange(i.date, cycle.startDate, cycle.endDate)
+  );
+  const otherIncome = cycleIncomes.reduce((acc, i) => acc + i.amount, 0);
+  const totalIncome = monthlyIncome + otherIncome;
+
+  // Formula 1: Available balance = Salary + other income - Total expenses - Savings contributions
+  const availableBalance = totalIncome - totalExpenses - savingsContributions;
 
   // Formula 2: Savings percentage = (Total savings / Monthly income) * 100
   const savingsPercentage = monthlyIncome > 0 ? (savingsContributions / monthlyIncome) * 100 : 0;
@@ -313,6 +325,8 @@ export function computeCycleMetrics(state: AppState, referenceDate: Date = new D
   return {
     cycle,
     monthlyIncome,
+    otherIncome,
+    totalIncome,
     totalExpenses,
     billsSpent,
     dailyExpensesSpent,
@@ -325,6 +339,7 @@ export function computeCycleMetrics(state: AppState, referenceDate: Date = new D
     dailyLimit,
     cycleExpenses,
     cycleSavings: dedupedSavings,
+    cycleIncomes,
   };
 }
 
@@ -661,7 +676,11 @@ export function computeAnalyticsReport(
     const mSavings = state.savingsContributions
       .filter((s) => s.monthKey === mk || s.date.startsWith(mk))
       .reduce((acc, s) => acc + s.amount, 0);
-    const mIncome = salRec ? salRec.amount : mExpenses > 0 || mSavings > 0 ? state.settings.monthlySalary : 0;
+    const mOther = (state.incomes ?? [])
+      .filter((i) => i.date.startsWith(mk))
+      .reduce((acc, i) => acc + i.amount, 0);
+    const mSalary = salRec ? salRec.amount : mExpenses > 0 || mSavings > 0 ? state.settings.monthlySalary : 0;
+    const mIncome = mSalary + mOther;
 
     if (mIncome > 0 || mExpenses > 0 || mSavings > 0) {
       monthsTracked += 1;
@@ -685,8 +704,11 @@ export function computeAnalyticsReport(
   const monthExpenses = state.expenses.filter((e) => e.date.startsWith(selectedMonthKey));
   const monthExpensesTotal = monthExpenses.reduce((acc, e) => acc + e.amount, 0);
   const monthIncomeTotal =
-    state.salaryRecords.find((r) => r.monthKey === selectedMonthKey)?.amount ??
-    state.settings.monthlySalary;
+    (state.salaryRecords.find((r) => r.monthKey === selectedMonthKey)?.amount ??
+      state.settings.monthlySalary) +
+    (state.incomes ?? [])
+      .filter((i) => i.date.startsWith(selectedMonthKey))
+      .reduce((acc, i) => acc + i.amount, 0);
   const monthSavingsTotal = state.savingsContributions
     .filter((s) => s.monthKey === selectedMonthKey)
     .reduce((acc, s) => acc + s.amount, 0);

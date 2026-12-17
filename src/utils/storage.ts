@@ -81,6 +81,7 @@ export function loadAppState(): AppState {
         },
         salaryRecords: userSalaryRecords,
         expenses: userExpenses,
+        incomes: Array.isArray(parsed.incomes) ? parsed.incomes : [],
         savingsGoals: userGoals,
         savingsContributions: userSavings,
         recurringBills: userBills,
@@ -112,6 +113,7 @@ export function loadAppState(): AppState {
       },
       salaryRecords: Array.isArray(parsed.salaryRecords) ? parsed.salaryRecords : [],
       expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+      incomes: Array.isArray(parsed.incomes) ? parsed.incomes : [],
       savingsGoals: Array.isArray(parsed.savingsGoals) ? parsed.savingsGoals : [],
       savingsContributions: Array.isArray(parsed.savingsContributions)
         ? parsed.savingsContributions
@@ -184,6 +186,7 @@ export function validateBackupPayload(data: unknown): { valid: boolean; state?: 
     },
     salaryRecords: Array.isArray(obj.salaryRecords) ? obj.salaryRecords : [],
     expenses: obj.expenses,
+    incomes: Array.isArray(obj.incomes) ? obj.incomes : [],
     savingsGoals: obj.savingsGoals,
     savingsContributions: Array.isArray(obj.savingsContributions) ? obj.savingsContributions : [],
     recurringBills: obj.recurringBills,
@@ -210,7 +213,7 @@ export function exportBackupJSON(state: AppState): void {
   const payload = JSON.stringify(state, null, 2);
   const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
   const dateTag = new Date().toISOString().slice(0, 10);
-  triggerDownload(blob, `salarypulse-backup-${dateTag}.json`);
+  triggerDownload(blob, `moneynest-backup-${dateTag}.json`);
 }
 
 function escapeCsvCell(val: string | number): string {
@@ -236,7 +239,7 @@ export function exportExpensesCSV(state: AppState): void {
   const csv = [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const dateTag = new Date().toISOString().slice(0, 10);
-  triggerDownload(blob, `salarypulse-expenses-${dateTag}.csv`);
+  triggerDownload(blob, `moneynest-expenses-${dateTag}.csv`);
 }
 
 export function exportWorkbookExcel(state: AppState): void {
@@ -249,6 +252,7 @@ export function exportWorkbookExcel(state: AppState): void {
     { Metric: 'Bills Budget Allocation (INR)', Value: state.settings.budgetAllocation.bills },
     { Metric: 'Daily Expense Budget Allocation (INR)', Value: state.settings.budgetAllocation.daily },
     { Metric: 'Total Expenses Logged', Value: state.expenses.length },
+    { Metric: 'Other Income Entries', Value: (state.incomes ?? []).length },
     { Metric: 'Total Savings Goals', Value: state.savingsGoals.length },
     { Metric: 'Active Recurring Bills', Value: state.recurringBills.filter((b) => b.active).length },
   ];
@@ -276,6 +280,22 @@ export function exportWorkbookExcel(state: AppState): void {
     }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salaryRows), 'Salary History');
 
+  const incomeRows = [...(state.incomes ?? [])]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((i) => ({
+      Date: i.date,
+      'From / Note': i.description,
+      Type: i.source,
+      'Received Via': i.paymentMethod,
+      'From SMS': i.smsId ? 'Yes' : 'No',
+      'Amount (INR)': i.amount,
+    }));
+  XLSX.utils.book_append_sheet(
+    wb,
+    XLSX.utils.json_to_sheet(incomeRows.length ? incomeRows : [{ Date: '', 'From / Note': 'No other income yet' }]),
+    'Other Income'
+  );
+
   const goalRows = state.savingsGoals.map((g) => ({
     Goal: g.name,
     'Saved (INR)': g.savedAmount,
@@ -300,5 +320,5 @@ export function exportWorkbookExcel(state: AppState): void {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
   const dateTag = new Date().toISOString().slice(0, 10);
-  triggerDownload(blob, `salarypulse-report-${dateTag}.xlsx`);
+  triggerDownload(blob, `moneynest-report-${dateTag}.xlsx`);
 }

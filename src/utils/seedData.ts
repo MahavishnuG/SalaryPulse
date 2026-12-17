@@ -41,6 +41,7 @@ export function createEmptyState(): AppState {
     savingsGoals: [],
     savingsContributions: [],
     recurringBills: [],
+    incomes: [],
     smsTransactions: [],
     notificationLog: [],
     dismissedAlertIds: [],

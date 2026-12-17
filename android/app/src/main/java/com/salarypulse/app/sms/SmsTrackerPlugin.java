@@ -19,7 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 
 /**
- * Native bridge for the SalaryPulse bank SMS tracker.
+ * Native bridge for the MoneyNest bank SMS tracker.
  *
  * JS API (see src/native/smsTracker.ts):
  *   checkPermissions() / requestPermissions()   -> { sms: 'granted' | 'denied' | 'prompt' ... }

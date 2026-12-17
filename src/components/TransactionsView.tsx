@@ -27,6 +27,8 @@ import {
 } from '../utils/finance';
 import { AnalyticsPanel } from './AnalyticsPanel';
 import { NativeSmsStatus, SmsTrackerPanel } from './SmsTrackerPanel';
+import { IncomePanel } from './IncomePanel';
+import type { IncomeEntry } from '../types/finance';
 
 interface TransactionsViewProps {
   state: AppState;
@@ -45,6 +47,8 @@ interface TransactionsViewProps {
   onRejectSms: (smsId: string) => void;
   onDeleteSms: (smsId: string) => void;
   nativeSms?: NativeSmsStatus;
+  onAddIncome: (entry: Omit<IncomeEntry, 'id' | 'createdAt'>) => void;
+  onDeleteIncome: (id: string) => void;
   onConnectSms?: () => void;
   onSyncSmsNow?: () => void;
   onOpenAppSettings?: () => void;
@@ -67,6 +71,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onRejectSms,
   onDeleteSms,
   nativeSms,
+  onAddIncome,
+  onDeleteIncome,
   onConnectSms,
   onSyncSmsNow,
   onOpenAppSettings,
@@ -166,11 +172,12 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         <div
           role="tablist"
           aria-label="Transaction views"
-          className="sp-segment grid grid-cols-4 w-full lg:w-auto lg:min-w-[460px]"
+          className="sp-segment grid grid-cols-5 w-full lg:w-auto lg:min-w-[540px]"
         >
           {(
             [
-              { id: 'expenses', label: 'Expenses' },
+              { id: 'expenses', label: 'Spent' },
+              { id: 'income', label: 'Income' },
               { id: 'bills', label: 'Bills' },
               { id: 'sms', label: 'SMS' },
               { id: 'analytics', label: 'Reports' },
@@ -182,7 +189,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               type="button"
               aria-selected={activeSubTab === t.id}
               onClick={() => onSubTabChange(t.id)}
-              className={`relative min-h-[38px] px-2 rounded-full text-[13px] font-semibold transition whitespace-nowrap ${
+              className={`relative min-h-[38px] px-1 rounded-full text-[12.5px] font-semibold transition whitespace-nowrap ${
                 activeSubTab === t.id
                   ? 'bg-white dark:bg-[#3a3b40] text-slate-900 dark:text-white shadow-[0_1px_3px_rgba(16,24,40,0.12)]'
                   : 'text-slate-500 dark:text-teal-300 hover:text-slate-800 dark:hover:text-white'
@@ -631,6 +638,15 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       )}
 
       {/* ANALYTICS TAB */}
+      {activeSubTab === 'income' && (
+        <IncomePanel
+          state={state}
+          onAddIncome={onAddIncome}
+          onDeleteIncome={onDeleteIncome}
+          onOpenSms={() => onSubTabChange('sms')}
+        />
+      )}
+
       {activeSubTab === 'analytics' && <AnalyticsPanel state={state} />}
     </div>
   );

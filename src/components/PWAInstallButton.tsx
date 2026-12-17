@@ -57,7 +57,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-teal-900/60 p-6 shadow-2xl">
               <div className="flex items-center justify-between gap-4 mb-4">
                 <h3 id="pwa-guide-title" className="text-lg font-bold text-slate-900 dark:text-white">
-                  Install SalaryPulse Offline
+                  Install MoneyNest Offline
                 </h3>
                 <button
                   type="button"
@@ -71,7 +71,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white mb-1">Android (Chrome)</p>
-                  <p>Tap the browser menu (three dots) and choose <strong className="text-slate-900 dark:text-white">Install app</strong> or <strong className="text-slate-900 dark:text-white">Add to Home screen</strong>. SalaryPulse runs offline in standalone app mode.</p>
+                  <p>Tap the browser menu (three dots) and choose <strong className="text-slate-900 dark:text-white">Install app</strong> or <strong className="text-slate-900 dark:text-white">Add to Home screen</strong>. MoneyNest runs offline in standalone app mode.</p>
                 </div>
                 <div>
                   <p className="font-semibold text-slate-900 dark:text-white mb-1">iPhone / iPad (Safari)</p>

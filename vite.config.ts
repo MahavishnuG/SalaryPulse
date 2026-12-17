@@ -12,13 +12,13 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['favicon.png', 'logo-mark.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'SalaryPulse — Personal Salary Manager',
-          short_name: 'SalaryPulse',
+          name: 'MoneyNest — Plan · Save · Grow',
+          short_name: 'MoneyNest',
           description: 'Offline-first personal salary, monthly budget, daily spending limit, savings goals, and recurring bills manager.',
-          theme_color: '#00A266',
+          theme_color: '#024126',
           background_color: '#F2F3F5',
           display: 'standalone',
           orientation: 'portrait-primary',

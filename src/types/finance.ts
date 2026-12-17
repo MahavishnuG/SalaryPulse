@@ -41,7 +41,7 @@ export type BudgetBucket = 'savings' | 'bills' | 'daily';
 
 export type NavTab = 'home' | 'transactions' | 'savings' | 'settings';
 
-export type TransactionsSubTab = 'expenses' | 'bills' | 'sms' | 'analytics';
+export type TransactionsSubTab = 'expenses' | 'income' | 'bills' | 'sms' | 'analytics';
 
 export interface BudgetAllocation {
   savings: number;
@@ -130,7 +130,13 @@ export interface SmsTrackerSettings {
   ignoreDuplicates: boolean;
 }
 
-export type SmsTransactionKind = 'debit' | 'refund' | 'salary_credit' | 'ignored_security' | 'unrecognized';
+export type SmsTransactionKind =
+  | 'debit'
+  | 'credit'
+  | 'refund'
+  | 'salary_credit'
+  | 'ignored_security'
+  | 'unrecognized';
 
 export type SmsItemStatus =
   | 'pending_approval'
@@ -138,6 +144,7 @@ export type SmsItemStatus =
   | 'rejected'
   | 'duplicate_ignored'
   | 'refund_logged'
+  | 'income_added'
   | 'salary_logged'
   | 'security_ignored';
 
@@ -158,6 +165,7 @@ export interface ParsedSmsTransaction {
   referenceId?: string;
   fingerprint: string;
   linkedExpenseId?: string;
+  linkedIncomeId?: string;
   note?: string;
 }
 
@@ -196,11 +204,26 @@ export interface DerivedAlert {
   date: string;
 }
 
+/** Money received other than the monthly salary (UPI/bank credits, refunds, cashback, bonus...). */
+export type IncomeSource = 'transfer' | 'refund' | 'cashback' | 'bonus' | 'interest' | 'other';
+
+export interface IncomeEntry {
+  id: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  description: string;
+  source: IncomeSource;
+  paymentMethod: PaymentMethod;
+  smsId?: string;
+  createdAt: string;
+}
+
 export interface AppState {
   version: number;
   settings: AppSettings;
   salaryRecords: SalaryRecord[];
   expenses: Expense[];
+  incomes: IncomeEntry[];
   savingsGoals: SavingsGoal[];
   savingsContributions: SavingsContribution[];
   recurringBills: RecurringBill[];
