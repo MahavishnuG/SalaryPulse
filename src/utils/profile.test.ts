@@ -34,3 +34,27 @@ test('birthday detection, including 29 Feb', () => {
   assert.equal(isBirthday('2000-02-29', new Date(2028, 1, 28)), false);
   assert.equal(isBirthday('2000-02-29', new Date(2028, 1, 29)), true);
 });
+
+import { cleanMobile, displayName, validateEmail, validateMobile } from './profile';
+
+test('mobile is optional and must be a valid Indian number', () => {
+  assert.equal(validateMobile(''), undefined);
+  assert.equal(validateMobile('98765 43210'), undefined);
+  assert.equal(validateMobile('+91 98765-43210'), undefined);
+  assert.equal(validateMobile('09876543210'), undefined);
+  assert.ok(validateMobile('12345'));
+  assert.ok(validateMobile('5876543210'));
+  assert.equal(cleanMobile('+91 98765 43210'), '9876543210');
+});
+
+test('email is optional and checked', () => {
+  assert.equal(validateEmail(''), undefined);
+  assert.equal(validateEmail('maddy@gmail.com'), undefined);
+  assert.ok(validateEmail('maddy@'));
+  assert.ok(validateEmail('maddy gmail.com'));
+});
+
+test('displayName keeps the full name', () => {
+  assert.equal(displayName({ name: '  Mahavishnu   G ' }), 'Mahavishnu G');
+  assert.equal(displayName(undefined), '');
+});

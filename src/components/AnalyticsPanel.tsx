@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { AiAnalysisCard } from './AiAssistant';
+import type { AiSettings } from '../types/finance';
 import {
   Area,
   AreaChart,
@@ -36,6 +38,7 @@ import { CATEGORY_ICONS, CATEGORY_TINT, OTHER_COLOR, SERIES, bucketColors, chart
 
 interface AnalyticsPanelProps {
   state: AppState;
+  onUpdateAi?: (ai: AiSettings) => void;
 }
 
 const MONTHS = [
@@ -108,7 +111,7 @@ const Kpi: React.FC<{
 
 /* ------------------------------------------------------------------ */
 
-export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
+export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state, onUpdateAi }) => {
   const now = new Date();
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
@@ -269,6 +272,8 @@ export const AnalyticsPanel: React.FC<AnalyticsPanelProps> = ({ state }) => {
           No records for {monthName} yet. Pick another month above, or add expenses and income.
         </div>
       )}
+
+      {onUpdateAi && <AiAnalysisCard state={state} monthKey={monthKey} monthName={monthName} onUpdateAi={onUpdateAi} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
         {/* ---------------- Income split ---------------- */}

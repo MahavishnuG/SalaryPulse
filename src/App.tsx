@@ -28,6 +28,8 @@ import {
   SavingsGoal,
   SmsTrackerSettings,
   TransactionsSubTab,
+  AiSettings,
+  UserProfile,
 } from './types/finance';
 import {
   computeCycleMetrics,
@@ -74,7 +76,7 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { isNativeAndroid } from './native/platform';
 import { LaunchIntro } from './components/LaunchIntro';
 import { ProfileSetup } from './components/ProfileSetup';
-import { firstName, greetingFor, isBirthday } from './utils/profile';
+import { displayName, firstName, greetingFor, isBirthday } from './utils/profile';
 import {
   SmsAccessState,
   configureNativeSms,
@@ -1477,16 +1479,30 @@ export default function App() {
   };
 
   const [showIntro, setShowIntro] = useState(true);
-  const handleSaveProfile = (name: string, dob: string, firstTime = false) => {
-    setState((prev) => ({
-      ...prev,
-      settings: {
-        ...prev.settings,
-        profile: { name, dob, createdAt: prev.settings.profile?.createdAt ?? new Date().toISOString() },
-      },
-    }));
-    const first = firstName({ name, dob, createdAt: '' });
-    showToast(firstTime ? `Welcome to MoneyNest, ${first}! 🎉` : 'Profile updated.');
+  const handleSaveProfile = (patch: Partial<UserProfile>, firstTime = false) => {
+    setState((prev) => {
+      const base: UserProfile = prev.settings.profile ?? { name: '', dob: '', createdAt: new Date().toISOString() };
+      const next: UserProfile = { ...base, ...patch };
+      (['photo', 'mobile', 'email'] as const).forEach((k) => {
+        if (!next[k]) delete next[k];
+      });
+      return { ...prev, settings: { ...prev.settings, profile: next } };
+    });
+    if (firstTime) {
+      showToast(`Welcome to MoneyNest, ${firstName({ name: patch.name ?? '', dob: '', createdAt: '' })}! 🎉`);
+    } else if ('photo' in patch && Object.keys(patch).length === 1) {
+      showToast(patch.photo ? 'Profile photo updated.' : 'Profile photo removed.');
+    } else {
+      showToast('Profile updated.');
+    }
+  };
+
+  const handleUpdateAi = (ai: AiSettings) => {
+    setState((prev) => ({ ...prev, settings: { ...prev.settings, ai } }));
+    const was = state.settings.ai;
+    if (ai.enabled && !was?.enabled) showToast(ai.apiKey ? 'AI analysis is on.' : 'AI is on — add your Gemini key to start.');
+    else if (!ai.enabled && was?.enabled) showToast('AI analysis is off. Nothing is sent online.');
+    else if (ai.apiKey && ai.apiKey !== was?.apiKey) showToast('Gemini key saved on this phone.');
   };
 
   const selfInitiatedBackRef = useRef(false);
@@ -1667,6 +1683,8 @@ export default function App() {
           ? 'Savings'
           : 'Settings';
   const userFirstName = firstName(state.settings.profile);
+  const userFullName = displayName(state.settings.profile);
+  const userPhoto = state.settings.profile?.photo;
   const birthdayToday = isBirthday(state.settings.profile?.dob);
   const greeting = birthdayToday ? 'Happy birthday 🎂' : `${greetingFor()} 👋`;
 
@@ -1678,7 +1696,7 @@ export default function App() {
       )}
 
       {!showIntro && !isLocked && !state.settings.profile?.name && (
-        <ProfileSetup onSave={(name, dob) => handleSaveProfile(name, dob, true)} />
+        <ProfileSetup onSave={(name, dob, photo) => handleSaveProfile({ name, dob, photo, createdAt: new Date().toISOString() }, true)} />
       )}
 
       {isLocked && state.settings.pinHash && (
@@ -1757,7 +1775,7 @@ export default function App() {
         <div className="flex-1 lg:pl-64 flex flex-col min-h-screen">
           {/* Compact Top Header (clears Android status bar on mobile, clean desktop header) */}
           <header className="sticky top-0 z-30 pt-safe-header bg-canvas/90 dark:bg-canvas-dark/90 backdrop-blur-xl px-4 sm:px-6 lg:px-8">
-            <div className="h-16 lg:h-20 flex items-center justify-between gap-3">
+            <div className="min-h-16 lg:min-h-20 py-2 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 {canGoBack && (
                   <button
@@ -1771,12 +1789,23 @@ export default function App() {
                   </button>
                 )}
                 {activeTab === 'home' && !canGoBack && (
-                  <img
-                    src="/favicon.png"
-                    alt=""
-                    aria-hidden="true"
-                    className="lg:hidden w-10 h-10 rounded-xl shrink-0 shadow-[0_2px_8px_rgba(2,65,38,0.25)]"
-                  />
+                  userPhoto ? (
+                    <button
+                      type="button"
+                      onClick={() => handleNavigate('settings')}
+                      aria-label="Open profile"
+                      className="sp-pressable lg:hidden w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-emerald-500/70"
+                    >
+                      <img src={userPhoto} alt="" data-testid="header-avatar" className="w-full h-full object-cover" />
+                    </button>
+                  ) : (
+                    <img
+                      src="/favicon.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="lg:hidden w-10 h-10 rounded-xl shrink-0 shadow-[0_2px_8px_rgba(2,65,38,0.25)]"
+                    />
+                  )
                 )}
                 <div className="min-w-0">
                   {activeTab === 'home' && !canGoBack && (
@@ -1784,10 +1813,16 @@ export default function App() {
                       {greeting}
                     </p>
                   )}
-                  <h1 className="font-display text-[22px] lg:text-2xl font-bold text-slate-900 dark:text-white truncate leading-tight">
+                  <h1
+                    className={`font-display font-bold text-slate-900 dark:text-white leading-tight ${
+                      activeTab === 'home' && userFullName
+                        ? 'text-[17px] lg:text-xl line-clamp-2 break-words'
+                        : 'text-[22px] lg:text-2xl truncate'
+                    }`}
+                  >
                     {activeTab === 'home' ? (
-                      userFirstName ? (
-                        <span data-testid="welcome-title">Welcome, {userFirstName}</span>
+                      userFullName ? (
+                        <span data-testid="welcome-title">Welcome, {userFullName}</span>
                       ) : (
                         <>
                           Money<span className="text-amber-500 dark:text-amber-400">Nest</span>
@@ -1884,6 +1919,7 @@ export default function App() {
 
                   {activeTab === 'transactions' && (
                     <TransactionsView
+                      onUpdateAi={handleUpdateAi}
                       state={state}
                       currentCycleKey={metrics.cycle.cycleKey}
                       activeSubTab={transactionsSubTab}
@@ -1949,7 +1985,8 @@ export default function App() {
                         showToast('All local data cleared.');
                       }}
                       onNotify={showToast}
-                      onUpdateProfile={(name, dob) => handleSaveProfile(name, dob)}
+                      onUpdateProfile={(patch) => handleSaveProfile(patch)}
+                      onUpdateAi={handleUpdateAi}
                     />
                   )}
                 </motion.div>

@@ -2,22 +2,24 @@ import React, { useState } from 'react';
 import { ArrowRight, CalendarDays, Lock, User } from 'lucide-react';
 import { toDateISO } from '../utils/finance';
 import { NAME_MAX, cleanName, validateProfile } from '../utils/profile';
+import { AvatarPicker } from './AvatarPicker';
 
 interface ProfileSetupProps {
-  onSave: (name: string, dob: string) => void;
+  onSave: (name: string, dob: string, photo?: string) => void;
 }
 
 /** First-run screen after installing: asks for name and date of birth. */
 export const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSave }) => {
   const [name, setName] = useState('');
   const [dob, setDob] = useState('');
+  const [photo, setPhoto] = useState<string | undefined>();
   const [errors, setErrors] = useState<{ nameError?: string; dobError?: string }>({});
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const check = validateProfile(name, dob);
     setErrors(check);
-    if (check.ok) onSave(cleanName(name), dob);
+    if (check.ok) onSave(cleanName(name), dob, photo);
   };
 
   return (
@@ -42,9 +44,11 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSave }) => {
               Let's get to know you
             </h1>
             <p className="text-xs text-slate-500 dark:text-teal-400 mt-0.5">
-              We'll use your name to welcome you. Both stay only on this phone.
+              We'll use your name to welcome you. Everything stays only on this phone.
             </p>
           </div>
+
+          <AvatarPicker photo={photo} name={name} onChange={setPhoto} idPrefix="setup-avatar" />
 
           <div>
             <label htmlFor="profile-name" className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
@@ -55,7 +59,10 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSave }) => {
               <input
                 id="profile-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setErrors((er) => ({ ...er, nameError: undefined }));
+                }}
                 maxLength={NAME_MAX}
                 autoComplete="given-name"
                 autoCapitalize="words"
@@ -83,7 +90,10 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({ onSave }) => {
                 value={dob}
                 max={toDateISO(new Date())}
                 min="1916-01-01"
-                onChange={(e) => setDob(e.target.value)}
+                onChange={(e) => {
+                  setDob(e.target.value);
+                  setErrors((er) => ({ ...er, dobError: undefined }));
+                }}
                 aria-invalid={Boolean(errors.dobError)}
                 className="w-full h-12 rounded-xl sp-field pl-10 pr-3 text-[15px] font-mono-num text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
               />

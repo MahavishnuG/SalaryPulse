@@ -11,10 +11,11 @@ import {
   SlidersHorizontal,
   Sun,
   Upload,
-  UserRound,
 } from 'lucide-react';
-import { ageOn, cleanName, NAME_MAX, validateProfile } from '../utils/profile';
-import { AppState, NotificationSettings } from '../types/finance';
+import { ageOn, cleanMobile, cleanName, NAME_MAX, validateEmail, validateMobile, validateProfile } from '../utils/profile';
+import { AvatarPicker } from './AvatarPicker';
+import { AiSettingsCard } from './AiAssistant';
+import type { AiSettings, AppState, NotificationSettings, UserProfile } from '../types/finance';
 import { formatINR, formatMonthLabel } from '../utils/finance';
 import {
   exportBackupJSON,
@@ -35,7 +36,8 @@ interface SettingsViewProps {
   onRestoreState: (nextState: AppState) => void;
   onResetDemoData: () => void;
   onNotify: (message: string) => void;
-  onUpdateProfile: (name: string, dob: string) => void;
+  onUpdateProfile: (patch: Partial<UserProfile>) => void;
+  onUpdateAi: (ai: AiSettings) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -50,17 +52,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onResetDemoData,
   onNotify,
   onUpdateProfile,
+  onUpdateAi,
 }) => {
   const profile = state.settings.profile;
   const [profileName, setProfileName] = useState(profile?.name ?? '');
   const [profileDob, setProfileDob] = useState(profile?.dob ?? '');
-  const [profileErrors, setProfileErrors] = useState<{ nameError?: string; dobError?: string }>({});
-  const profileDirty = cleanName(profileName) !== (profile?.name ?? '') || profileDob !== (profile?.dob ?? '');
+  const [profileMobile, setProfileMobile] = useState(profile?.mobile ?? '');
+  const [profileEmail, setProfileEmail] = useState(profile?.email ?? '');
+  const [profileErrors, setProfileErrors] = useState<{
+    nameError?: string;
+    dobError?: string;
+    mobileError?: string;
+    emailError?: string;
+  }>({});
+  const profileDirty =
+    cleanName(profileName) !== (profile?.name ?? '') ||
+    profileDob !== (profile?.dob ?? '') ||
+    profileMobile.trim() !== (profile?.mobile ?? '') ||
+    profileEmail.trim() !== (profile?.email ?? '');
   const saveProfile = () => {
     const check = validateProfile(profileName, profileDob);
-    setProfileErrors(check);
-    if (!check.ok) return;
-    onUpdateProfile(cleanName(profileName), profileDob);
+    const mobileError = validateMobile(profileMobile);
+    const emailError = validateEmail(profileEmail);
+    setProfileErrors({ nameError: check.nameError, dobError: check.dobError, mobileError, emailError });
+    if (!check.ok || mobileError || emailError) return;
+    const mobile = cleanMobile(profileMobile);
+    const email = profileEmail.trim().toLowerCase();
+    setProfileMobile(mobile);
+    setProfileEmail(email);
+    onUpdateProfile({ name: cleanName(profileName), dob: profileDob, mobile, email });
   };
   const [pinInput, setPinInput] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
@@ -126,56 +146,67 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     <div className="space-y-6">
       {/* Profile */}
       <section className="sp-card p-5" aria-label="Your profile">
-        <div className="flex items-center gap-3">
-          <span className="w-12 h-12 rounded-full bg-emerald-600 text-white text-lg font-bold flex items-center justify-center shrink-0">
-            {(profile?.name ?? '?').charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">{profile?.name ?? 'Your profile'}</h2>
-            <p className="text-xs text-slate-500 dark:text-teal-400">
-              {profile?.dob ? `${ageOn(profile.dob)} years · stored only on this phone` : 'Stored only on this phone'}
+        <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+          <div className="sm:w-40 shrink-0 flex flex-col items-center">
+            <AvatarPicker
+              photo={profile?.photo}
+              name={profile?.name}
+              idPrefix="settings-avatar"
+              onChange={(photo) => onUpdateProfile({ photo })}
+            />
+            <p className="mt-2 text-sm font-semibold text-slate-900 dark:text-white text-center break-words max-w-full">
+              {profile?.name ?? 'Your profile'}
             </p>
+            {profile?.dob && <p className="text-xs text-slate-500 dark:text-teal-400">{ageOn(profile.dob)} years</p>}
           </div>
-          <UserRound className="w-5 h-5 text-slate-300 dark:text-teal-700 ml-auto shrink-0" />
+          <div className="flex-1 min-w-0 space-y-3">
+            {(
+              [
+                ['settings-profile-name', 'Name', profileName, setProfileName, 'text', profileErrors.nameError, { maxLength: NAME_MAX, autoCapitalize: 'words' }],
+                ['settings-profile-dob', 'Date of birth', profileDob, setProfileDob, 'date', profileErrors.dobError, {}],
+                ['settings-profile-mobile', 'Mobile number (optional)', profileMobile, setProfileMobile, 'tel', profileErrors.mobileError, { inputMode: 'tel', maxLength: 16, placeholder: '10-digit mobile' }],
+                ['settings-profile-email', 'Email (optional)', profileEmail, setProfileEmail, 'email', profileErrors.emailError, { inputMode: 'email', maxLength: 80, placeholder: 'you@example.com', autoCapitalize: 'none' }],
+              ] as Array<[string, string, string, (v: string) => void, string, string | undefined, Record<string, unknown>]>
+            ).map(([id, label, value, set, type, err, extra]) => (
+              <div key={id}>
+                <label htmlFor={id} className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
+                  {label}
+                </label>
+                <input
+                  id={id}
+                  type={type}
+                  value={value}
+                  onChange={(e) => {
+                    set(e.target.value);
+                    if (err) setProfileErrors({});
+                  }}
+                  {...extra}
+                  className="w-full h-11 rounded-xl sp-field px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
+                />
+                {err && (
+                  <p role="alert" className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    {err}
+                  </p>
+                )}
+              </div>
+            ))}
+            <p className="text-[11px] text-slate-400 dark:text-teal-500">
+              Mobile and email are kept only on this phone for later use. They are not shown anywhere in the app.
+            </p>
+            {profileDirty && (
+              <button
+                type="button"
+                onClick={saveProfile}
+                className="sp-pressable min-h-[42px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
+              >
+                Save profile
+              </button>
+            )}
+          </div>
         </div>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="settings-profile-name" className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
-              Name
-            </label>
-            <input
-              id="settings-profile-name"
-              value={profileName}
-              maxLength={NAME_MAX}
-              onChange={(e) => setProfileName(e.target.value)}
-              className="w-full h-11 rounded-xl sp-field px-3.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
-            />
-            {profileErrors.nameError && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{profileErrors.nameError}</p>}
-          </div>
-          <div>
-            <label htmlFor="settings-profile-dob" className="block text-xs font-medium text-slate-600 dark:text-teal-200 mb-1">
-              Date of birth
-            </label>
-            <input
-              id="settings-profile-dob"
-              type="date"
-              value={profileDob}
-              onChange={(e) => setProfileDob(e.target.value)}
-              className="w-full h-11 rounded-xl sp-field px-3 text-sm font-mono-num text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-emerald-500/15"
-            />
-            {profileErrors.dobError && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{profileErrors.dobError}</p>}
-          </div>
-        </div>
-        {profileDirty && (
-          <button
-            type="button"
-            onClick={saveProfile}
-            className="sp-pressable mt-3 min-h-[42px] px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"
-          >
-            Save profile
-          </button>
-        )}
       </section>
+
+      <AiSettingsCard ai={state.settings.ai} onUpdateAi={onUpdateAi} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Salary & Appearance */}

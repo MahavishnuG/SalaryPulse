@@ -28,7 +28,7 @@ import {
 import { AnalyticsPanel } from './AnalyticsPanel';
 import { NativeSmsStatus, SmsTrackerPanel } from './SmsTrackerPanel';
 import { IncomePanel } from './IncomePanel';
-import type { IncomeEntry } from '../types/finance';
+import type { AiSettings, IncomeEntry } from '../types/finance';
 
 interface TransactionsViewProps {
   state: AppState;
@@ -52,6 +52,7 @@ interface TransactionsViewProps {
   onConnectSms?: () => void;
   onSyncSmsNow?: () => void;
   onOpenAppSettings?: () => void;
+  onUpdateAi?: (ai: AiSettings) => void;
 }
 
 export const TransactionsView: React.FC<TransactionsViewProps> = ({
@@ -76,6 +77,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   onConnectSms,
   onSyncSmsNow,
   onOpenAppSettings,
+  onUpdateAi,
 }) => {
   const pendingSmsCount = useMemo(
     () => state.smsTransactions.filter((s) => s.status === 'pending_approval').length,
@@ -647,7 +649,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
         />
       )}
 
-      {activeSubTab === 'analytics' && <AnalyticsPanel state={state} />}
+      {activeSubTab === 'analytics' && <AnalyticsPanel state={state} onUpdateAi={onUpdateAi} />}
     </div>
   );
 };

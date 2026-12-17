@@ -68,3 +68,30 @@ export function greetingFor(today: Date = new Date()): string {
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** Optional Indian mobile number: 10 digits starting 6–9, with an optional +91 / 0 prefix. Empty is fine. */
+export function validateMobile(raw: string): string | undefined {
+  const v = raw.replace(/[\s-]/g, '');
+  if (!v) return undefined;
+  const m = v.match(/^(?:\+91|91|0)?([6-9]\d{9})$/);
+  return m ? undefined : 'Enter a 10-digit mobile number.';
+}
+
+/** Store mobile numbers as the plain 10 digits. */
+export function cleanMobile(raw: string): string {
+  const v = raw.replace(/[\s-]/g, '');
+  const m = v.match(/^(?:\+91|91|0)?([6-9]\d{9})$/);
+  return m ? m[1] : '';
+}
+
+/** Optional email; empty is fine. */
+export function validateEmail(raw: string): string | undefined {
+  const v = raw.trim();
+  if (!v) return undefined;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? undefined : 'Enter a valid email address.';
+}
+
+/** The full name as the user typed it (tidied), for the welcome line. */
+export function displayName(profile?: { name?: string } | null): string {
+  return profile?.name ? cleanName(profile.name) : '';
+}

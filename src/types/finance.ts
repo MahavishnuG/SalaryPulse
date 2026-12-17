@@ -186,11 +186,24 @@ export interface UserProfile {
   /** Date of birth, YYYY-MM-DD */
   dob: string;
   createdAt: string;
+  /** Small square JPEG (data URL), optional */
+  photo?: string;
+  /** Optional, kept for future use; not shown in the app */
+  mobile?: string;
+  /** Optional, kept for future use; not shown in the app */
+  email?: string;
+}
+
+/** AI analysis is off unless the user turns it on and adds their own Gemini API key. */
+export interface AiSettings {
+  enabled: boolean;
+  apiKey: string;
 }
 
 export interface AppSettings {
   /** Asked once after install; used for the welcome greeting */
   profile?: UserProfile;
+  ai?: AiSettings;
   theme: 'light' | 'dark';
   currencySymbol: string;
   monthlySalary: number;

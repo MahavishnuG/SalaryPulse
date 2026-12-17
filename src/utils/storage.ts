@@ -210,7 +210,11 @@ function triggerDownload(blob: Blob, filename: string): void {
 
 export function exportBackupJSON(state: AppState): void {
   // Never export raw PIN; keep only non-sensitive hash or clear lock on restore
-  const payload = JSON.stringify(state, null, 2);
+  // The AI key stays on this phone; a backup file may be shared.
+  const safe: AppState = state.settings.ai
+    ? { ...state, settings: { ...state.settings, ai: { ...state.settings.ai, apiKey: '' } } }
+    : state;
+  const payload = JSON.stringify(safe, null, 2);
   const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
   const dateTag = new Date().toISOString().slice(0, 10);
   triggerDownload(blob, `moneynest-backup-${dateTag}.json`);
