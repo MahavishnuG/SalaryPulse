@@ -1,0 +1,2 @@
+# SalaryPulse
+MadesH Idea
